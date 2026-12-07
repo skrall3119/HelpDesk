@@ -47,7 +47,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 $body['errors'] = $original['errors'];
             }
 
-            return response()->json($body, $status, ['Cache-Control' => 'no-store']);
+            $headers = ['Cache-Control' => 'no-store'];
+            if ($response->headers->has('Retry-After')) {
+                $headers['Retry-After'] = $response->headers->get('Retry-After');
+            }
+
+            return response()->json($body, $status, $headers);
         });
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),

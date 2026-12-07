@@ -78,8 +78,11 @@ Deleted tickets expose no live editing, assignment, status or comment mutation
 controls. Deleted comments retain revision access for authorized moderators; the
 API has no comment restoration endpoint. No permanent deletion controls exist.
 
-Recovery/setup/email and password changes remain unavailable because their APIs
-are not implemented. There are no nonfunctional links for these features. Tenant
+Forgot password is available for administrator accounts through tenant-scoped
+email links. The link token is read from the fragment, immediately removed from
+the address bar, and held only in memory until reset completes or is canceled.
+Reset clears the cached login and returns to sign-in. Initial employee passwords
+remain administrator-entered; invitation/setup flows are not included. Tenant
 provisioning, slug changes and tenant activation remain operational tasks.
 
 ## Client creation views

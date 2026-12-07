@@ -8,6 +8,10 @@ Each additional family ships its own guide and standalone OpenAPI document in
 `docs/openapi/`. These contracts can be imported individually into API clients.
 The existing `docs/openapi.json` continues to describe the original auth routes.
 
+[Administrator password recovery](api/password-recovery.md) has a separate
+[OpenAPI contract](openapi/password-recovery.json). Its two endpoints are
+unauthenticated, tenant-scoped exceptions to the bearer requirement below.
+
 Family PRs (all based on authentication #9; merge the existing documentation #8 first):
 
 | Family | PR |
