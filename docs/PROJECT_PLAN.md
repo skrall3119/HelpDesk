@@ -1,6 +1,14 @@
 # CaseLantern — Project Plan
 
-Last updated: 2026-11-17 (API implementation scope)
+Last updated: 2026-12-07 (frontend direction)
+
+**Owner update (2026-12-07):** build the frontend with React, TypeScript, Tailwind
+and Vite. Use Theme C (Night Operations: navy/slate surfaces and teal accents).
+Table, Inbox and Board are three switchable views of the same ticket workspace,
+available to technicians, managers and administrators. Actions remain capability
+controlled. Preserve filters and selected ticket across layout switches. See
+[frontend workspace](FRONTEND.md) for the implemented slice and remaining work.
+This authorizes frontend work after the previous API-only implementation phase.
 
 **Owner update (2026-11-17):** implement all remaining V1 API families without frontend work,
 one branch/PR per family with at most three dependency layers. Preserve the existing
