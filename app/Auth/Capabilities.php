@@ -10,11 +10,13 @@ final class Capabilities
 
     public static function for(User $user): array
     {
-        return match ($user->role) {
+        $capabilities = match ($user->role) {
             'administrator' => self::ALL,
             'manager' => array_values(array_diff(self::ALL, ['comments.edit_any', 'users.manage', 'settings.manage'])),
             'technician' => ['tickets.read', 'tickets.write', 'tickets.claim', 'tickets.status', 'clients.write', 'comments.write'],
             default => [],
         };
+
+        return PlatformOwner::allows($user) ? [...$capabilities, 'platform.tenants.create'] : $capabilities;
     }
 }

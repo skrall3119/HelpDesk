@@ -1,5 +1,7 @@
 # CaseLantern
 
+- [Platform-owner tenant wizard](docs/api/platform-tenants.md): access, setup, and API contract.
+
 Our private multi-tenant help desk application. Each organization uses its own
 subdomain and employee accounts. V1 covers clients/contacts, tickets, internal
 comments, and history; categories and reports are deferred.

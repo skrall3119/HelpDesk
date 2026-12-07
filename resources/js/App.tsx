@@ -19,6 +19,7 @@ import { Employees, Settings } from "./Administration";
 import { DeletedTickets } from "./TicketManagement";
 import { clearSession, readSession, saveSession } from "./session";
 import { PasswordRecovery, readRecoveryLink } from "./PasswordRecovery";
+import { TenantWizard } from "./TenantWizard";
 
 type Session = {
     token: string;
@@ -567,6 +568,17 @@ function Workspace({
                             Settings
                         </button>
                     )}
+                    {capabilities.includes("platform.tenants.create") && (
+                        <button
+                            className={area === "platform" ? "nav-active" : ""}
+                            aria-current={
+                                area === "platform" ? "page" : undefined
+                            }
+                            onClick={() => update({ area: "platform" })}
+                        >
+                            New tenant
+                        </button>
+                    )}
                 </nav>
                 <div className="sidebar-bottom">
                     <strong>{user.name}</strong>
@@ -577,6 +589,12 @@ function Workspace({
                 </div>
             </aside>
             <main className="workspace">
+                {area === "platform" &&
+                    (capabilities.includes("platform.tenants.create") ? (
+                        <TenantWizard api={api} />
+                    ) : (
+                        <p role="alert">Platform-owner access is required.</p>
+                    ))}
                 {area === "employees" &&
                     (capabilities.includes("users.manage") ? (
                         <Employees

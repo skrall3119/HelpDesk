@@ -271,6 +271,15 @@ Framework tables for sessions, password-reset tokens, jobs/cache, and migration 
 
 ### Tenant routing and bootstrap
 
+**Owner decision, 2026-12-07:** add a private platform-owner-only browser wizard for
+controlled tenant/first-administrator provisioning. This supersedes the CLI-only
+restriction below; public signup remains excluded. Owner access is an explicit
+server-configured tenant/user identity pair, not a permission inherited by ordinary
+tenant administrators. Use the existing login and documented APIs, manually entered
+initial passwords, atomic creation, and a separate execute-only provisioning database
+identity. See [tenant wizard API/setup](api/platform-tenants.md). The controlled CLI
+remains available for operations.
+
 **Confirmed:** tenant routes use `{tenant_slug}.{base_domain}`, such as `acme.example.com`; there is no `/t/{tenant_slug}` prefix. The subdomain selects the tenant, and login uses that tenant's independent email/password account; the same email may exist in different tenants. Do not offer public tenant creation in V1. Provision tenants and their first administrator using a controlled CLI command, with no default/shared passwords.
 
 The current RLS design cannot resolve an unknown tenant ID from its slug through the ordinary tenant policy. Implement and test a narrowly scoped tenant lookup function returning only ID and active status for an exact slug. If using SECURITY DEFINER, use a dedicated least-privilege owner, fixed safe search path, qualified objects, restricted EXECUTE grants, and no general table-write/admin privileges. The migration or maintenance superuser must never be the web connection. This is a required implementation task, not an existing function.
