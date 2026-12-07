@@ -43,6 +43,9 @@ async function setup(page: Page, writable = true) {
         if (path === "/login")
             return reply({
                 access_token: "test-token",
+                expires_at: new Date(
+                    Date.now() + 48 * 60 * 60 * 1000,
+                ).toISOString(),
                 user: { id: "7", name: "Alex", role: "technician" },
             });
         expect(request.headers().authorization).toBe("Bearer test-token");

@@ -17,12 +17,24 @@ import { NewTicket } from "./NewTicket";
 import { Clients } from "./Clients";
 import { Employees, Settings } from "./Administration";
 import { DeletedTickets } from "./TicketManagement";
+import { clearSession, readSession, saveSession } from "./session";
 
-type Session = { token: string; user: User; capabilities: string[] };
+type Session = {
+    token: string;
+    user: User;
+    capabilities: string[];
+    expiresAt?: string;
+};
 export default function App() {
     const [session, setSession] = useState<Session | null>(null),
         [authMessage, setAuthMessage] = useState("");
+    const [cached, setCached] = useState(readSession),
+        [restoreError, setRestoreError] = useState<unknown>(null),
+        [attempt, setAttempt] = useState(0);
+    const [storageNotice, setStorageNotice] = useState("");
     const expire = useCallback(() => {
+        clearSession();
+        setCached(null);
         setSession(null);
         setAuthMessage("Your session ended. Please sign in again.");
     }, []);
@@ -32,10 +44,100 @@ export default function App() {
     );
     const [logoutError, setLogoutError] = useState<unknown>(null),
         [loggingOut, setLoggingOut] = useState(false);
-    if (!session) return <Login message={authMessage} onLogin={setSession} />;
+    useEffect(() => {
+        if (!cached) return;
+        if (Date.parse(cached.expiresAt) <= Date.now()) {
+            expire();
+            return;
+        }
+        const controller = new AbortController();
+        const restoreApi = createApi(cached.token);
+        setRestoreError(null);
+        void Promise.all([
+            restoreApi<{ user: User }>("/me", { signal: controller.signal }),
+            restoreApi<{ data: string[] }>("/capabilities", {
+                signal: controller.signal,
+            }),
+        ])
+            .then(([me, permissions]) => {
+                if (controller.signal.aborted) return;
+                if (Date.parse(cached.expiresAt) <= Date.now()) {
+                    expire();
+                    return;
+                }
+                setSession({
+                    ...cached,
+                    user: me.user,
+                    capabilities: permissions.data,
+                });
+                setCached(null);
+            })
+            .catch((error) => {
+                if (controller.signal.aborted) return;
+                if (error instanceof ApiError && error.status === 401) expire();
+                else setRestoreError(error);
+            });
+        return () => controller.abort();
+    }, [cached, attempt, expire]);
+    useEffect(() => {
+        if (!session?.expiresAt) return;
+        const remaining = Date.parse(session.expiresAt) - Date.now();
+        if (remaining <= 0) {
+            expire();
+            return;
+        }
+        const timer = window.setTimeout(
+            expire,
+            Math.min(remaining, 2147483647),
+        );
+        const check = () => {
+            if (Date.parse(session.expiresAt!) <= Date.now()) expire();
+        };
+        document.addEventListener("visibilitychange", check);
+        return () => {
+            clearTimeout(timer);
+            document.removeEventListener("visibilitychange", check);
+        };
+    }, [session?.expiresAt, expire]);
+    if (cached)
+        return (
+            <main className="login">
+                <section className="panel">
+                    <h1>CaseLantern</h1>
+                    <ErrorNotice error={restoreError} />
+                    {restoreError ? (
+                        <button onClick={() => setAttempt((n) => n + 1)}>
+                            Retry session check
+                        </button>
+                    ) : (
+                        <p role="status">Checking your session…</p>
+                    )}
+                </section>
+            </main>
+        );
+    if (!session)
+        return (
+            <Login
+                message={authMessage}
+                onLogin={(next) => {
+                    setStorageNotice(
+                        saveSession(next.token, next.expiresAt)
+                            ? ""
+                            : "Login could not be saved in this tab. Refreshing will require signing in again.",
+                    );
+                    setLogoutError(null);
+                    setSession(next);
+                }}
+            />
+        );
     return (
         <>
             <ErrorNotice error={logoutError} />
+            {storageNotice && (
+                <p role="status" className="notice">
+                    {storageNotice}
+                </p>
+            )}
             <Workspace
                 api={api}
                 user={session.user}
@@ -64,6 +166,7 @@ export default function App() {
                     setLogoutError(null);
                     try {
                         await api("/logout", { method: "POST" });
+                        clearSession();
                         setSession(null);
                         setAuthMessage("Signed out.");
                     } catch (e) {
@@ -112,6 +215,7 @@ function Login({
                         try {
                             const result = await createApi("")<{
                                 access_token: string;
+                                expires_at: string;
                                 user: User;
                             }>("/login", json({ email, password }));
                             const capabilities = await createApi(
@@ -120,6 +224,7 @@ function Login({
                             setPassword("");
                             onLogin({
                                 token: result.access_token,
+                                expiresAt: result.expires_at,
                                 user: result.user,
                                 capabilities: capabilities.data,
                             });
