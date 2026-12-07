@@ -72,6 +72,7 @@ export function Lookup({
         const controller = new AbortController();
         setResult(null);
         setError(null);
+        if (!path) return () => controller.abort();
         const timer = setTimeout(() => {
             const separator = path.includes("?") ? "&" : "?";
             const search = path.startsWith("/assignees")
@@ -120,7 +121,12 @@ export function Lookup({
                     </option>
                 ))}
             </select>
-            {!result && !error && <small role="status">Loading options…</small>}
+            {!path ? (
+                <small>Select a client first.</small>
+            ) : (
+                !result &&
+                !error && <small role="status">Loading options…</small>
+            )}
             <ErrorNotice error={error} />
             {result && result.meta.last_page > 1 && (
                 <Pagination meta={result.meta} onPage={setPage} />

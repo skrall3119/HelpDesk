@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './workspace.css';
 @import './clients.css';
+@import './management.css';
 @source '../js/**/*.tsx';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

@@ -250,7 +250,7 @@ test("conflicts preserve reason and never automatically replay a status mutation
     await page.getByLabel("Change status").selectOption("closed");
     await page.getByLabel("Closure note").fill("Replaced the gateway.");
     await page.getByRole("button", { name: "Update status" }).click();
-    await expect(page.getByRole("alert")).toContainText("This ticket changed");
+    await expect(page.getByRole("alert")).toContainText("Stale ticket");
     await expect(page.getByLabel("Closure note")).toHaveValue(
         "Replaced the gateway.",
     );

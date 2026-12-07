@@ -12,13 +12,14 @@ afterEach(() => vi.unstubAllGlobals());
 describe("URL and workflow contracts", () => {
     it("preserves bigint identifiers and removes layout state from API queries", () => {
         const params = readQuery(
-            "?area=clients&layout=inbox&ticket=9223372036854775807&client_id=9223372036854775806&status=all&view=my&q=VPN",
+            "?area=clients&layout=inbox&ticket_view=deleted&ticket=9223372036854775807&client_id=9223372036854775806&status=all&view=my&q=VPN",
         );
         expect(params.get("ticket")).toBe("9223372036854775807");
         const api = new URLSearchParams(ticketQuery(params));
         expect(api.has("ticket")).toBe(false);
         expect(api.has("layout")).toBe(false);
         expect(api.has("area")).toBe(false);
+        expect(api.has("ticket_view")).toBe(false);
         expect(api.get("client_id")).toBe("9223372036854775806");
         expect(api.get("view")).toBe("my");
     });
