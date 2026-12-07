@@ -87,7 +87,8 @@ the established shape. Responses use `Cache-Control: no-store`.
 `PASSWORD_RESET_MAILER` defaults to `smtp`. Recovery refuses log/array/failover
 mailers (503, generic `server_error`) uniformly before account lookup to prevent
 reset links from being logged. Configure the selected transport and sender. For
-development, use the private Mailpit inbox; it must bind SMTP and UI to loopback
+development, set `PASSWORD_RESET_MAILER=mailpit` to use the separate loopback-only
+transport without changing other mail settings. The private inbox must bind SMTP and UI to loopback
 only, with no relaying. Access its UI over an SSH tunnel. Never expose the inbox
 through the tenant website or show reset links in normal API responses.
 

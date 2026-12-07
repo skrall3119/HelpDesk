@@ -51,6 +51,7 @@ class PasswordRecoveryPostgresTest extends ApiPostgresTest
 
     public function test_link_is_hashed_single_use_and_reset_revokes_all_bearer_tokens(): void
     {
+        config(['recovery.mailer' => 'mailpit']);
         $body = $this->link();
         $this->fixtures->inTenant(DB::connection(), $this->pair['a'], function () use ($body): void {
             $row = DB::table('administrator_password_resets')->first();
