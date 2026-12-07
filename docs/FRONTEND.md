@@ -43,9 +43,32 @@ its container. UI permission hints do not replace server authorization.
 ## Boundaries and follow-up work
 
 This is the first ticket-workspace slice, not the entire V1 frontend. Client/
-contact administration, employee/settings screens, recovery/setup, ticket content
+contact editing and lifecycle administration, employee/settings screens, recovery/setup, ticket content
 editing, comment editing/revisions/moderation, unassignment and deleted-ticket
 restoration still need UI. They are not represented by dead navigation links.
+
+## Client creation views
+
+Clients navigation is available on desktop and mobile. The directory loads
+paginated API results with name search, type and active/inactive filters.
+`clients.write` controls the Add client action for all three employee roles.
+The form creates a business or individual plus its required primary contact
+with a single `POST /clients`. The contact must have a name and email or phone;
+general email/phone and one address are optional. Empty optional fields become
+null, while phone/postal formatting is preserved. Country codes use the existing
+two-letter API contract. No endpoint or database changes are needed.
+
+Validation failures preserve entered data, map nested primary-contact errors to
+their inputs, expand optional fields when needed, and focus the error summary.
+Requests are not automatically retried. Drafts survive switching between Clients
+and Tickets; canceling a dirty form asks before discarding it, and a browser
+reload warns about unsaved client input.
+
+After creation, a confirmation page shows client details and its paginated
+contacts. Create ticket for this client opens the ticket form with the client
+selected; its contact options still load through the dependent picker API.
+Browser regressions cover phone-only contacts, missing contact methods, server
+validation, capabilities, filters, preserved drafts, mobile and ticket handoff.
 
 The collection API returns IDs rather than display names. The workspace resolves
 at most 25 distinct clients for each ticket page and reads the first 100 active

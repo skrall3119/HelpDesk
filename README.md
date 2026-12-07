@@ -6,7 +6,8 @@ comments, and history; categories and reports are deferred.
 
 The Laravel/PostgreSQL foundation and bearer-authenticated APIs are implemented.
 The React/TypeScript frontend now includes browser login and Table, Inbox and
-Board ticket views. See [frontend workspace](docs/FRONTEND.md) for supported
+Board ticket views, plus a client directory and client/primary-contact creation.
+See [frontend workspace](docs/FRONTEND.md) for supported
 workflows, verification and remaining V1 screens.
 
 ## Documentation

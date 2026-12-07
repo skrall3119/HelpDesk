@@ -9,12 +9,14 @@ export function NewTicket({
     api,
     close,
     created,
+    initialClient = "",
 }: {
     api: Api;
     close: () => void;
     created: (id: string) => void;
+    initialClient?: string;
 }) {
-    const [client, setClient] = useState(""),
+    const [client, setClient] = useState(initialClient),
         [contact, setContact] = useState(""),
         [subject, setSubject] = useState(""),
         [description, setDescription] = useState(""),

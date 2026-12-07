@@ -14,6 +14,7 @@ import {
 import type { Layout, Named, Page, Ticket, User } from "./tickets";
 import { TicketDetail } from "./TicketDetail";
 import { NewTicket } from "./NewTicket";
+import { Clients } from "./Clients";
 
 type Session = { token: string; user: User; capabilities: string[] };
 export default function App() {
@@ -174,6 +175,8 @@ function Workspace({
     const lastOpener = useRef<HTMLElement | null>(null);
     const [drafts, setDrafts] = useState<Record<string, string>>({});
     const previousQuery = useRef("");
+    const area = params.get("area") || "tickets";
+    const [newTicketClient, setNewTicketClient] = useState("");
     const selected = params.get("ticket"),
         layout = (params.get("layout") || "table") as Layout;
     const query = ticketQuery(params),
@@ -331,8 +334,15 @@ function Workspace({
     );
     return (
         <div className={`app-shell layout-${layout}`}>
-            <a className="skip-link" href="#workspace-content">
-                Skip to tickets
+            <a
+                className="skip-link"
+                href={
+                    area === "clients"
+                        ? "#clients-content"
+                        : "#workspace-content"
+                }
+            >
+                Skip to workspace
             </a>
             <aside className="sidebar">
                 <div className="brand">
@@ -342,13 +352,21 @@ function Workspace({
                 <p className="eyebrow">Support workspace</p>
                 <nav aria-label="Main">
                     <button
-                        className="nav-active"
+                        className={area === "tickets" ? "nav-active" : ""}
+                        aria-current={area === "tickets" ? "page" : undefined}
                         onClick={() => {
                             setNewTicket(false);
-                            update({ ticket: null });
+                            update({ area: null, ticket: null });
                         }}
                     >
                         ▤ <span>Tickets</span>
+                    </button>
+                    <button
+                        className={area === "clients" ? "nav-active" : ""}
+                        aria-current={area === "clients" ? "page" : undefined}
+                        onClick={() => update({ area: "clients" })}
+                    >
+                        ♧ <span>Clients</span>
                     </button>
                 </nav>
                 <div className="sidebar-bottom">
@@ -360,371 +378,402 @@ function Workspace({
                 </div>
             </aside>
             <main className="workspace">
-                <header className="workspace-header">
-                    <div>
-                        <p className="eyebrow">Keep every issue moving</p>
-                        <h1>Tickets</h1>
-                    </div>
-                    {capabilities.includes("tickets.write") && (
-                        <button
-                            className="primary"
-                            onClick={() => {
-                                setNewTicket(true);
-                                update({ ticket: null });
-                            }}
-                        >
-                            ＋ New ticket
-                        </button>
-                    )}
-                </header>
-                <div className="workspace-toolbar">
-                    <div className="tabs" aria-label="Ticket scope">
-                        {[
-                            ["all", "All tickets"],
-                            ["my", "My tickets"],
-                            ["unassigned", "Unassigned"],
-                        ].map(([value, label]) => (
+                <div hidden={area !== "clients"}>
+                    <Clients
+                        api={api}
+                        active={area === "clients"}
+                        canCreate={capabilities.includes("clients.write")}
+                        canCreateTicket={capabilities.includes("tickets.write")}
+                        createTicket={(client) => {
+                            setNewTicketClient(client);
+                            setNewTicket(true);
+                            update({ area: null, ticket: null });
+                        }}
+                    />
+                </div>
+                <div hidden={area !== "tickets"}>
+                    <header className="workspace-header">
+                        <div>
+                            <p className="eyebrow">Keep every issue moving</p>
+                            <h1>Tickets</h1>
+                        </div>
+                        {capabilities.includes("tickets.write") && (
                             <button
-                                key={value}
-                                aria-pressed={scope === value}
-                                onClick={() =>
+                                className="primary"
+                                onClick={() => {
+                                    setNewTicketClient("");
+                                    setNewTicket(true);
+                                    update({ ticket: null });
+                                }}
+                            >
+                                ＋ New ticket
+                            </button>
+                        )}
+                    </header>
+                    <div className="workspace-toolbar">
+                        <div className="tabs" aria-label="Ticket scope">
+                            {[
+                                ["all", "All tickets"],
+                                ["my", "My tickets"],
+                                ["unassigned", "Unassigned"],
+                            ].map(([value, label]) => (
+                                <button
+                                    key={value}
+                                    aria-pressed={scope === value}
+                                    onClick={() =>
+                                        update({
+                                            view: value,
+                                            page: null,
+                                            ticket: null,
+                                        })
+                                    }
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                        <div className="view-switch" aria-label="Ticket layout">
+                            {(["table", "inbox", "board"] as Layout[]).map(
+                                (value) => (
+                                    <button
+                                        key={value}
+                                        aria-pressed={layout === value}
+                                        onClick={() =>
+                                            update({ layout: value })
+                                        }
+                                    >
+                                        {value === "table"
+                                            ? "▤"
+                                            : value === "inbox"
+                                              ? "◫"
+                                              : "▥"}{" "}
+                                        <span>
+                                            {value[0].toUpperCase() +
+                                                value.slice(1)}
+                                        </span>
+                                    </button>
+                                ),
+                            )}
+                        </div>
+                    </div>
+                    <section className="filters" aria-label="Ticket filters">
+                        <label className="search">
+                            Search tickets
+                            <input
+                                type="search"
+                                placeholder="Ticket number or keywords…"
+                                maxLength={255}
+                                value={queryInput}
+                                onChange={(e) => setQueryInput(e.target.value)}
+                            />
+                        </label>
+                        <label>
+                            Status
+                            <select
+                                aria-label="Status"
+                                value={params.get("status") || ""}
+                                onChange={(e) =>
                                     update({
-                                        view: value,
+                                        status: e.target.value,
                                         page: null,
                                         ticket: null,
                                     })
                                 }
                             >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                    <div className="view-switch" aria-label="Ticket layout">
-                        {(["table", "inbox", "board"] as Layout[]).map(
-                            (value) => (
-                                <button
-                                    key={value}
-                                    aria-pressed={layout === value}
-                                    onClick={() => update({ layout: value })}
-                                >
-                                    {value === "table"
-                                        ? "▤"
-                                        : value === "inbox"
-                                          ? "◫"
-                                          : "▥"}{" "}
-                                    <span>
-                                        {value[0].toUpperCase() +
-                                            value.slice(1)}
-                                    </span>
-                                </button>
-                            ),
-                        )}
-                    </div>
-                </div>
-                <section className="filters" aria-label="Ticket filters">
-                    <label className="search">
-                        Search tickets
-                        <input
-                            type="search"
-                            placeholder="Ticket number or keywords…"
-                            maxLength={255}
-                            value={queryInput}
-                            onChange={(e) => setQueryInput(e.target.value)}
-                        />
-                    </label>
-                    <label>
-                        Status
-                        <select
-                            aria-label="Status"
-                            value={params.get("status") || ""}
-                            onChange={(e) =>
+                                <option value="">Active work</option>
+                                <option value="all">All statuses</option>
+                                {Object.entries(statuses).map(
+                                    ([value, label]) => (
+                                        <option key={value} value={value}>
+                                            {label}
+                                        </option>
+                                    ),
+                                )}
+                            </select>
+                        </label>
+                        <label>
+                            Priority
+                            <select
+                                aria-label="Priority"
+                                value={params.get("priority") || ""}
+                                onChange={(e) =>
+                                    update({
+                                        priority: e.target.value,
+                                        page: null,
+                                        ticket: null,
+                                    })
+                                }
+                            >
+                                <option value="">All priorities</option>
+                                {priorities.map((p) => (
+                                    <option key={p}>{p}</option>
+                                ))}
+                            </select>
+                        </label>
+                        <label>
+                            Sort
+                            <select
+                                aria-label="Sort"
+                                value={params.get("sort") || "newest"}
+                                onChange={(e) =>
+                                    update({ sort: e.target.value, page: null })
+                                }
+                            >
+                                <option value="newest">Newest first</option>
+                                <option value="oldest">Oldest first</option>
+                            </select>
+                        </label>
+                        <button
+                            onClick={() => {
+                                setQueryInput("");
                                 update({
-                                    status: e.target.value,
+                                    q: null,
+                                    status: null,
+                                    priority: null,
+                                    client_id: null,
+                                    assigned_user_id: null,
                                     page: null,
                                     ticket: null,
-                                })
-                            }
-                        >
-                            <option value="">Active work</option>
-                            <option value="all">All statuses</option>
-                            {Object.entries(statuses).map(([value, label]) => (
-                                <option key={value} value={value}>
-                                    {label}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <label>
-                        Priority
-                        <select
-                            aria-label="Priority"
-                            value={params.get("priority") || ""}
-                            onChange={(e) =>
-                                update({
-                                    priority: e.target.value,
-                                    page: null,
-                                    ticket: null,
-                                })
-                            }
-                        >
-                            <option value="">All priorities</option>
-                            {priorities.map((p) => (
-                                <option key={p}>{p}</option>
-                            ))}
-                        </select>
-                    </label>
-                    <label>
-                        Sort
-                        <select
-                            aria-label="Sort"
-                            value={params.get("sort") || "newest"}
-                            onChange={(e) =>
-                                update({ sort: e.target.value, page: null })
-                            }
-                        >
-                            <option value="newest">Newest first</option>
-                            <option value="oldest">Oldest first</option>
-                        </select>
-                    </label>
-                    <button
-                        onClick={() => {
-                            setQueryInput("");
-                            update({
-                                q: null,
-                                status: null,
-                                priority: null,
-                                client_id: null,
-                                assigned_user_id: null,
-                                page: null,
-                                ticket: null,
-                            });
-                        }}
-                    >
-                        Clear filters
-                    </button>
-                    <button onClick={refresh} disabled={loading}>
-                        Refresh
-                    </button>
-                </section>
-                <div className="results-note">
-                    <span>
-                        {loading
-                            ? "Loading tickets…"
-                            : result
-                              ? `${result.meta.total} matching tickets`
-                              : "Unable to load tickets"}
-                    </span>
-                    <span>Active work excludes On Hold and Closed</span>
-                </div>
-                <div id="workspace-content" tabIndex={-1}>
-                    <ErrorNotice error={error} />
-                    {newTicket ? (
-                        <NewTicket
-                            api={api}
-                            close={() => setNewTicket(false)}
-                            created={(id) => {
-                                refresh();
-                                open(id);
+                                });
                             }}
-                        />
-                    ) : (
-                        <>
-                            {loading && (
-                                <div className="panel empty" role="status">
-                                    Loading your workspace…
-                                </div>
-                            )}
-                            {result && (
-                                <>
-                                    {layout === "inbox" ? (
-                                        <div className="inbox">
-                                            <section
-                                                className="inbox-queue"
-                                                aria-label="Ticket queue"
-                                            >
-                                                {result.data.map(card)}
-                                                {!result.data.length && (
-                                                    <p className="empty">
-                                                        No matching tickets.
-                                                    </p>
-                                                )}
-                                            </section>
-                                            {detail || (
-                                                <section className="panel empty">
-                                                    <h2>
-                                                        Your queue, in focus.
-                                                    </h2>
-                                                    <p>
-                                                        Select a ticket to read
-                                                        its history and take
-                                                        action.
-                                                    </p>
+                        >
+                            Clear filters
+                        </button>
+                        <button onClick={refresh} disabled={loading}>
+                            Refresh
+                        </button>
+                    </section>
+                    <div className="results-note">
+                        <span>
+                            {loading
+                                ? "Loading tickets…"
+                                : result
+                                  ? `${result.meta.total} matching tickets`
+                                  : "Unable to load tickets"}
+                        </span>
+                        <span>Active work excludes On Hold and Closed</span>
+                    </div>
+                    <div id="workspace-content" tabIndex={-1}>
+                        <ErrorNotice error={error} />
+                        {newTicket ? (
+                            <NewTicket
+                                key={newTicketClient}
+                                initialClient={newTicketClient}
+                                api={api}
+                                close={() => setNewTicket(false)}
+                                created={(id) => {
+                                    refresh();
+                                    open(id);
+                                }}
+                            />
+                        ) : (
+                            <>
+                                {loading && (
+                                    <div className="panel empty" role="status">
+                                        Loading your workspace…
+                                    </div>
+                                )}
+                                {result && (
+                                    <>
+                                        {layout === "inbox" ? (
+                                            <div className="inbox">
+                                                <section
+                                                    className="inbox-queue"
+                                                    aria-label="Ticket queue"
+                                                >
+                                                    {result.data.map(card)}
+                                                    {!result.data.length && (
+                                                        <p className="empty">
+                                                            No matching tickets.
+                                                        </p>
+                                                    )}
                                                 </section>
-                                            )}
-                                        </div>
-                                    ) : selected ? (
-                                        detail
-                                    ) : !result.data.length ? (
-                                        <section className="panel empty">
-                                            <h2>No matching tickets</h2>
-                                            <p>
-                                                Try another search or clear your
-                                                filters.
-                                            </p>
-                                        </section>
-                                    ) : layout === "table" ? (
-                                        <div className="table-wrap panel">
-                                            <table>
-                                                <caption className="sr-only">
-                                                    Tickets matching the current
-                                                    filters
-                                                </caption>
-                                                <thead>
-                                                    <tr>
-                                                        <th>
-                                                            Ticket / subject
-                                                        </th>
-                                                        <th>Client</th>
-                                                        <th>Status</th>
-                                                        <th>Priority</th>
-                                                        <th>Assignee</th>
-                                                        <th>Updated</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {result.data.map((t) => (
-                                                        <tr key={t.id}>
-                                                            <td>
-                                                                <button
-                                                                    data-ticket-id={
-                                                                        t.id
-                                                                    }
-                                                                    className="ticket-link"
-                                                                    onClick={() =>
-                                                                        open(
-                                                                            t.id,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <span>
-                                                                        {number(
+                                                {detail || (
+                                                    <section className="panel empty">
+                                                        <h2>
+                                                            Your queue, in
+                                                            focus.
+                                                        </h2>
+                                                        <p>
+                                                            Select a ticket to
+                                                            read its history and
+                                                            take action.
+                                                        </p>
+                                                    </section>
+                                                )}
+                                            </div>
+                                        ) : selected ? (
+                                            detail
+                                        ) : !result.data.length ? (
+                                            <section className="panel empty">
+                                                <h2>No matching tickets</h2>
+                                                <p>
+                                                    Try another search or clear
+                                                    your filters.
+                                                </p>
+                                            </section>
+                                        ) : layout === "table" ? (
+                                            <div className="table-wrap panel">
+                                                <table>
+                                                    <caption className="sr-only">
+                                                        Tickets matching the
+                                                        current filters
+                                                    </caption>
+                                                    <thead>
+                                                        <tr>
+                                                            <th>
+                                                                Ticket / subject
+                                                            </th>
+                                                            <th>Client</th>
+                                                            <th>Status</th>
+                                                            <th>Priority</th>
+                                                            <th>Assignee</th>
+                                                            <th>Updated</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {result.data.map(
+                                                            (t) => (
+                                                                <tr key={t.id}>
+                                                                    <td>
+                                                                        <button
+                                                                            data-ticket-id={
+                                                                                t.id
+                                                                            }
+                                                                            className="ticket-link"
+                                                                            onClick={() =>
+                                                                                open(
+                                                                                    t.id,
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            <span>
+                                                                                {number(
+                                                                                    t,
+                                                                                )}
+                                                                            </span>
+                                                                            <strong>
+                                                                                {
+                                                                                    t.subject
+                                                                                }
+                                                                            </strong>
+                                                                        </button>
+                                                                    </td>
+                                                                    <td>
+                                                                        {clientName(
                                                                             t,
                                                                         )}
-                                                                    </span>
-                                                                    <strong>
-                                                                        {
-                                                                            t.subject
-                                                                        }
-                                                                    </strong>
-                                                                </button>
-                                                            </td>
-                                                            <td>
-                                                                {clientName(t)}
-                                                            </td>
-                                                            <td>
+                                                                    </td>
+                                                                    <td>
+                                                                        <Badge
+                                                                            value={
+                                                                                t.status
+                                                                            }
+                                                                        />
+                                                                    </td>
+                                                                    <td>
+                                                                        <Badge
+                                                                            value={
+                                                                                t.priority
+                                                                            }
+                                                                        />
+                                                                    </td>
+                                                                    <td>
+                                                                        {assigneeName(
+                                                                            t,
+                                                                        )}
+                                                                    </td>
+                                                                    <td>
+                                                                        <time
+                                                                            dateTime={
+                                                                                t.updated_at
+                                                                            }
+                                                                        >
+                                                                            {time(
+                                                                                t.updated_at,
+                                                                            )}
+                                                                        </time>
+                                                                    </td>
+                                                                </tr>
+                                                            ),
+                                                        )}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        ) : (
+                                            <>
+                                                <p className="board-note">
+                                                    Board shows this page of
+                                                    results. Open a card to
+                                                    change status or assignment.
+                                                </p>
+                                                <div className="board">
+                                                    {boardStatuses(
+                                                        params.get("status"),
+                                                    ).map((status) => (
+                                                        <section
+                                                            className="board-column"
+                                                            key={status}
+                                                            aria-label={
+                                                                statuses[status]
+                                                            }
+                                                        >
+                                                            <h2>
                                                                 <Badge
                                                                     value={
-                                                                        t.status
+                                                                        status
                                                                     }
                                                                 />
-                                                            </td>
-                                                            <td>
-                                                                <Badge
-                                                                    value={
-                                                                        t.priority
-                                                                    }
-                                                                />
-                                                            </td>
-                                                            <td>
-                                                                {assigneeName(
-                                                                    t,
-                                                                )}
-                                                            </td>
-                                                            <td>
-                                                                <time
-                                                                    dateTime={
-                                                                        t.updated_at
-                                                                    }
-                                                                >
-                                                                    {time(
-                                                                        t.updated_at,
-                                                                    )}
-                                                                </time>
-                                                            </td>
-                                                        </tr>
-                                                    ))}
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    ) : (
-                                        <>
-                                            <p className="board-note">
-                                                Board shows this page of
-                                                results. Open a card to change
-                                                status or assignment.
-                                            </p>
-                                            <div className="board">
-                                                {boardStatuses(
-                                                    params.get("status"),
-                                                ).map((status) => (
-                                                    <section
-                                                        className="board-column"
-                                                        key={status}
-                                                        aria-label={
-                                                            statuses[status]
-                                                        }
-                                                    >
-                                                        <h2>
-                                                            <Badge
-                                                                value={status}
-                                                            />
-                                                            <span>
-                                                                {
-                                                                    result.data.filter(
-                                                                        (t) =>
-                                                                            t.status ===
-                                                                            status,
-                                                                    ).length
-                                                                }{" "}
-                                                                on this page
-                                                            </span>
-                                                        </h2>
-                                                        {result.data
-                                                            .filter(
+                                                                <span>
+                                                                    {
+                                                                        result.data.filter(
+                                                                            (
+                                                                                t,
+                                                                            ) =>
+                                                                                t.status ===
+                                                                                status,
+                                                                        ).length
+                                                                    }{" "}
+                                                                    on this page
+                                                                </span>
+                                                            </h2>
+                                                            {result.data
+                                                                .filter(
+                                                                    (t) =>
+                                                                        t.status ===
+                                                                        status,
+                                                                )
+                                                                .map(card)}
+                                                            {!result.data.some(
                                                                 (t) =>
                                                                     t.status ===
                                                                     status,
-                                                            )
-                                                            .map(card)}
-                                                        {!result.data.some(
-                                                            (t) =>
-                                                                t.status ===
-                                                                status,
-                                                        ) && (
-                                                            <p className="empty">
-                                                                No tickets on
-                                                                this page
-                                                            </p>
-                                                        )}
-                                                    </section>
-                                                ))}
-                                            </div>
-                                        </>
-                                    )}
-                                    <Pagination
-                                        meta={result.meta}
-                                        onPage={(page) =>
-                                            update({
-                                                page: String(page),
-                                                ticket: null,
-                                            })
-                                        }
-                                        busy={loading}
-                                    />
-                                </>
-                            )}
-                        </>
-                    )}
+                                                            ) && (
+                                                                <p className="empty">
+                                                                    No tickets
+                                                                    on this page
+                                                                </p>
+                                                            )}
+                                                        </section>
+                                                    ))}
+                                                </div>
+                                            </>
+                                        )}
+                                        <Pagination
+                                            meta={result.meta}
+                                            onPage={(page) =>
+                                                update({
+                                                    page: String(page),
+                                                    ticket: null,
+                                                })
+                                            }
+                                            busy={loading}
+                                        />
+                                    </>
+                                )}
+                            </>
+                        )}
+                    </div>
                 </div>
             </main>
         </div>
