@@ -74,7 +74,6 @@ export function Clients({
         <div id="clients-content" tabIndex={-1}>
             <header className="workspace-header">
                 <div>
-                    <p className="eyebrow">The people behind every ticket</p>
                     <h1 ref={heading} tabIndex={-1}>
                         {creating
                             ? "Add client"
@@ -131,10 +130,6 @@ export function Clients({
                 </>
             ) : (
                 <>
-                    <p className="muted">
-                        Manage the businesses and individuals your team
-                        supports.
-                    </p>
                     <section className="filters" aria-label="Client filters">
                         <label className="search">
                             Search clients
@@ -352,10 +347,7 @@ function ClientDetails({
             </section>
             <section className="panel client-section">
                 <h2>Contacts</h2>
-                <p className="muted">
-                    Current contact information for your support team. Contacts
-                    do not have login accounts.
-                </p>
+                <p className="muted">Contacts do not have login accounts.</p>
                 <ErrorNotice error={error} />
                 {error ? (
                     <button onClick={() => setRevision((x) => x + 1)}>
@@ -581,10 +573,7 @@ function NewClient({
                 }
             }}
         >
-            <p className="muted">
-                Create the client and their primary contact in one step. Fields
-                marked * are required.
-            </p>
+            <p className="muted">Fields marked * are required.</p>
             {(error || Object.keys(errors).length > 0) && (
                 <div
                     ref={summary}
@@ -613,8 +602,7 @@ function NewClient({
             <fieldset disabled={busy}>
                 <div className="client-form-grid">
                     <section className="panel client-section">
-                        <span className="eyebrow">01 / Client</span>
-                        <h2>Who are you supporting?</h2>
+                        <h2>Client details</h2>
                         <label htmlFor="client-client_type">
                             Client type *
                         </label>
@@ -635,14 +623,9 @@ function NewClient({
                                 : "Client name",
                             { required: true, autoComplete: "organization" },
                         )}
-                        <p className="form-note">
-                            Choose Business for an organization, or Individual
-                            for a person receiving support.
-                        </p>
                     </section>
                     <section className="panel client-section">
-                        <span className="eyebrow">02 / Primary contact</span>
-                        <h2>Who should your team contact?</h2>
+                        <h2>Primary contact</h2>
                         <p className="muted">
                             A contact name and at least one email or phone
                             number are required.
@@ -679,10 +662,6 @@ function NewClient({
                     <summary>
                         General contact details & address <span>Optional</span>
                     </summary>
-                    <p className="muted">
-                        Use these for the client’s main office or general
-                        contact information.
-                    </p>
                     <div className="client-field-pair">
                         {field("email", "General email", {
                             type: "email",
@@ -720,10 +699,6 @@ function NewClient({
                     </div>
                 </details>
                 <div className="client-save-bar">
-                    <p>
-                        Both records save together. A failed submission creates
-                        neither.
-                    </p>
                     <div>
                         <button
                             type="button"

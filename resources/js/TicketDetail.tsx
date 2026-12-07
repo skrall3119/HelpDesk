@@ -302,7 +302,7 @@ export function TicketDetail({
                                         onChange={(e) =>
                                             setBody(e.target.value)
                                         }
-                                        placeholder="Record your investigation. Visible to your support team only."
+                                        placeholder="Add an internal comment…"
                                     />
                                     <div className="form-footer">
                                         <small>

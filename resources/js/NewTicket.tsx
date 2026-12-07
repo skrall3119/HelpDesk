@@ -27,7 +27,6 @@ export function NewTicket({
         <section className="panel new-ticket">
             <button onClick={close}>← Back to tickets</button>
             <h2>New ticket</h2>
-            <p>Choose a client and contact, then describe the issue.</p>
             <ErrorNotice error={error} />
             {error instanceof ApiError &&
                 Object.entries(error.errors).map(([field, messages]) => (
