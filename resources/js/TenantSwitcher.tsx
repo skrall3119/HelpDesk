@@ -30,7 +30,7 @@ export function TenantSwitcher({
         setError(null);
         const timer = setTimeout(() => {
             api<Result>(
-                `/platform/tenants?per_page=50&page=${page}&q=${encodeURIComponent(query)}`,
+                `/platform/tenants?per_page=50&page=${page}${query ? `&q=${encodeURIComponent(query)}` : ""}`,
                 { signal: controller.signal },
             )
                 .then((next) => {
