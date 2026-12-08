@@ -99,3 +99,13 @@ POST /api/v1/platform/tenant-access with {"tenant_id":"2"} prepares the target a
 Selection returns 401 for invalid/expired/revoked credentials, 403 for non-owners, 404 for an unknown target, 409 for an unprepared target, and 422 for invalid input. Login and password recovery reject selection headers with 403. Ordinary tenant hosts remain isolated and inactive tenant hosts return 404. Every selected request checks the source account's active state, administrator role, configured owner IDs and password fingerprint.
 
 The owner is excluded from employee and assignee lists. A hidden non-login attribution record in each visited tenant preserves foreign keys and audit history, linked to the original owner. These records cannot be managed as employees and do not count toward the last local administrator rule. Existing validation, optimistic concurrency and audit rules still apply.
+
+## Owner user view
+
+GET /api/v1/platform/users?tenant_id=2 returns active, nondeleted employees as {data:[{id:"42",name:"Jordan Parker",role:"technician"}],meta:{current_page:1,last_page:1,total:1,per_page:25}}. q searches names (max 255); page is 1–1000000; per_page is 1–100 (default 25). Owner and hidden attribution identities are excluded. Owner authorization is required; omit X-CaseLantern-User for this endpoint. Unknown tenants return 404; malformed or extra inputs return 422; missing credentials return 401; non-owner views return 403.
+
+Send X-CaseLantern-User: 42 with the original home-host bearer and X-CaseLantern-Tenant: 2 to act as that employee. Omitting the tenant header selects the home tenant. The selected user must be active and nondeleted in that tenant, and must not be the owner or an internal attribution account. Malformed IDs return 422; unavailable or cross-tenant users return 404. Ordinary accounts cannot select a user (403). Login/password recovery reject either selection header.
+
+The server applies the selected user's capabilities, ownership checks and My tickets filtering; user view does not inherit owner permissions. GET /me returns the effective user plus platform_owner:true for the original owner session, while /capabilities returns only effective permissions. Owner switching controls use separate requests without the user header. Logout revokes the original bearer; no employee token or password is used. User activation, deletion and role changes are checked on each request.
+
+Successful non-read requests retain the effective employee in existing database audit history and emit a structured server log with the original owner ID, tenant, effective user ID, method, path and response status. Request bodies and credentials are not logged.

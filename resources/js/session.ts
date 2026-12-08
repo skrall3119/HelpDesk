@@ -16,12 +16,30 @@ export function saveOwnerTenant(id: string): void {
         /* In-memory switching still works if browser storage is disabled. */
     }
 }
+const userKey = "caselantern.owner-user.v1";
+export function readOwnerUser(): string {
+    try {
+        const value = window.sessionStorage.getItem(userKey) || "";
+        return /^[1-9][0-9]{0,18}$/.test(value) ? value : "";
+    } catch {
+        return "";
+    }
+}
+export function saveOwnerUser(id: string): void {
+    try {
+        if (id) window.sessionStorage.setItem(userKey, id);
+        else window.sessionStorage.removeItem(userKey);
+    } catch {
+        /* In-memory switching still works if browser storage is disabled. */
+    }
+}
 export type CachedSession = { token: string; expiresAt: string };
 
 export function clearSession() {
     try {
         window.sessionStorage.removeItem(sessionKey);
         window.sessionStorage.removeItem(tenantKey);
+        window.sessionStorage.removeItem(userKey);
     } catch {
         /* Storage may be disabled. */
     }

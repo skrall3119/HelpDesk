@@ -1,157 +1,269 @@
 import { useEffect, useState } from "react";
 import type { Api } from "./api";
 import { ErrorNotice } from "./ui";
-type Tenant = { id: string; name: string; slug: string; active: boolean };
+import { Modal } from "./management";
+type Item = { id: string; name: string; role?: string; active?: boolean };
 type Result = {
-    data: Tenant[];
-    selected: Tenant;
-    home_tenant_id: string;
+    data: Item[];
+    home_tenant_id?: string;
+    selected?: Item;
     meta: { current_page: number; last_page: number };
 };
-
-export function TenantSwitcher({
+function Picker({
     api,
-    busy,
+    path,
+    label,
+    value,
     change,
+    empty,
+    selectedName,
+    disabled,
 }: {
     api: Api;
-    busy: boolean;
-    change: (id: string) => Promise<void>;
+    path: string;
+    label: string;
+    value: string;
+    change: (id: string) => void;
+    empty?: string;
+    selectedName?: string;
+    disabled: boolean;
 }) {
-    const [query, setQuery] = useState(""),
+    const [q, setQ] = useState(""),
         [page, setPage] = useState(1),
-        [revision, setRevision] = useState(0);
+        [retry, setRetry] = useState(0);
     const [result, setResult] = useState<Result | null>(null),
-        [error, setError] = useState<unknown>(null),
-        [loading, setLoading] = useState(false);
+        [error, setError] = useState<unknown>(null);
     useEffect(() => {
         const controller = new AbortController();
-        setLoading(true);
+        setResult(null);
         setError(null);
         const timer = setTimeout(() => {
             api<Result>(
-                `/platform/tenants?per_page=50&page=${page}${query ? `&q=${encodeURIComponent(query)}` : ""}`,
+                `${path}${path.includes("?") ? "&" : "?"}per_page=50&page=${page}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ""}`,
                 { signal: controller.signal },
             )
-                .then((next) => {
-                    if (!controller.signal.aborted) setResult(next);
+                .then((r) => {
+                    if (!controller.signal.aborted) setResult(r);
                 })
                 .catch((e) => {
                     if (!controller.signal.aborted) setError(e);
-                })
-                .finally(() => {
-                    if (!controller.signal.aborted) setLoading(false);
                 });
-        }, 200);
+        }, 150);
         return () => {
-            clearTimeout(timer);
             controller.abort();
+            clearTimeout(timer);
         };
-    }, [api, query, page, revision]);
-    const select = async (id: string) => {
-        if (busy || id === result?.selected.id) return;
-        if (
-            document.querySelector("form, dialog[open]") &&
-            !window.confirm(
-                "Switch tenant? Unsaved edits in this workspace will be discarded.",
-            )
-        )
-            return;
-        setError(null);
-        try {
-            await change(id);
-        } catch (e) {
-            setError(e);
-        }
-    };
+    }, [api, path, q, page, retry]);
     return (
-        <section
-            className="tenant-switcher"
-            aria-label="Platform owner tenant selection"
-        >
-            <strong>Platform owner</strong>
-            <label htmlFor="tenant-search">Find tenant</label>
+        <fieldset disabled={disabled}>
+            <legend>{label}</legend>
             <input
-                id="tenant-search"
                 type="search"
-                value={query}
-                disabled={busy}
-                placeholder="Name or subdomain"
+                aria-label={`Find ${label.toLowerCase()}`}
+                placeholder="Search by name"
+                value={q}
                 onChange={(e) => {
-                    setQuery(e.target.value);
+                    setQ(e.target.value);
                     setPage(1);
                 }}
             />
-            <label htmlFor="tenant-switch">Viewing tenant</label>
             <select
-                id="tenant-switch"
-                value={result?.selected.id || ""}
-                disabled={busy || loading || !result}
-                onChange={(e) => void select(e.target.value)}
+                aria-label={label}
+                value={value}
+                disabled={!result}
+                onChange={(e) => change(e.target.value)}
             >
-                {!result && <option value="">Loading tenants…</option>}
-                {result &&
-                    !result.data.some((t) => t.id === result.selected.id) && (
-                        <option value={result.selected.id}>
-                            {result.selected.name}
-                        </option>
-                    )}
+                <option value="">{empty || "Home tenant"}</option>
+                {value && !result?.data.some((t) => t.id === value) && (
+                    <option value={value}>
+                        {selectedName || "Current tenant"}
+                    </option>
+                )}
                 {result?.data.map((t) => (
                     <option key={t.id} value={t.id}>
                         {t.name}
-                        {!t.active ? " (inactive)" : ""}
+                        {t.role ? ` — ${t.role}` : ""}
+                        {t.active === false ? " (inactive)" : ""}
                     </option>
                 ))}
             </select>
-            {result && (
-                <p className="tenant-context">
-                    {result.selected.slug}
-                    {!result.selected.active ? " · Inactive tenant" : ""}
-                </p>
-            )}
+            {!result && !error && <p role="status">Loading…</p>}
             {result && result.meta.last_page > 1 && (
                 <div className="tenant-pages">
                     <button
-                        disabled={busy || loading || page <= 1}
-                        onClick={() => setPage((n) => n - 1)}
+                        type="button"
+                        disabled={page <= 1}
+                        onClick={() => setPage((p) => p - 1)}
                     >
-                        Previous
+                        Previous {label.toLowerCase()} page
                     </button>
                     <span>
                         {page} / {result.meta.last_page}
                     </span>
                     <button
-                        disabled={
-                            busy || loading || page >= result.meta.last_page
-                        }
-                        onClick={() => setPage((n) => n + 1)}
+                        type="button"
+                        disabled={page >= result.meta.last_page}
+                        onClick={() => setPage((p) => p + 1)}
                     >
-                        Next
+                        Next {label.toLowerCase()} page
                     </button>
                 </div>
             )}
-            {result && result.selected.id !== result.home_tenant_id && (
-                <button
-                    disabled={busy}
-                    onClick={() => void select(result.home_tenant_id)}
-                >
-                    Return to home tenant
-                </button>
-            )}
-            {(loading || busy) && (
-                <p role="status">
-                    {busy ? "Switching tenant…" : "Loading tenants…"}
-                </p>
-            )}
             <ErrorNotice error={error} />
             {Boolean(error) && (
-                <button
-                    disabled={busy}
-                    onClick={() => setRevision((n) => n + 1)}
-                >
-                    Retry tenant list
+                <button type="button" onClick={() => setRetry((n) => n + 1)}>
+                    Retry {label.toLowerCase()} list
                 </button>
             )}
-        </section>
+        </fieldset>
+    );
+}
+export function TenantSwitcher({
+    api,
+    busy,
+    change,
+    tenant,
+    user,
+    userName,
+}: {
+    api: Api;
+    busy: boolean;
+    change: (tenant: string, user: string) => Promise<void>;
+    tenant: string;
+    user: string;
+    userName: string;
+}) {
+    const [open, setOpen] = useState(false),
+        [draftTenant, setTenant] = useState(tenant),
+        [draftUser, setUser] = useState(user);
+    const [tenantName, setTenantName] = useState("");
+    const [home, setHome] = useState(""),
+        [error, setError] = useState<unknown>(null),
+        [retry, setRetry] = useState(0);
+    useEffect(() => {
+        const controller = new AbortController();
+        api<Result>("/platform/tenants?per_page=1", {
+            signal: controller.signal,
+            headers: tenant ? { "X-CaseLantern-Tenant": tenant } : {},
+        })
+            .then((r) => {
+                if (!controller.signal.aborted) {
+                    setHome(r.home_tenant_id || "");
+                    setTenantName(r.selected?.name || "");
+                }
+            })
+            .catch((e) => {
+                if (!controller.signal.aborted) setError(e);
+            });
+        return () => controller.abort();
+    }, [api, tenant, open, retry]);
+    return (
+        <>
+            <button
+                data-view-switch
+                onClick={() => {
+                    setTenant(tenant);
+                    setUser(user);
+                    setError(null);
+                    setOpen(true);
+                }}
+            >
+                Change view
+            </button>
+            <small>
+                {tenantName}
+                {tenantName ? " · " : ""}
+                {user ? `Viewing as ${userName}` : "Owner view"}
+            </small>
+            {open && (
+                <Modal
+                    title="Change view"
+                    close={() => {
+                        if (!busy) setOpen(false);
+                    }}
+                >
+                    <form
+                        onSubmit={async (e) => {
+                            e.preventDefault();
+                            setError(null);
+                            const outsideForm = [
+                                ...document.querySelectorAll("form"),
+                            ].some((f) => f !== e.currentTarget);
+                            if (
+                                outsideForm &&
+                                !window.confirm(
+                                    "Change view? Unsaved workspace edits will be discarded.",
+                                )
+                            )
+                                return;
+                            try {
+                                await change(draftTenant || home, draftUser);
+                                setOpen(false);
+                            } catch (e) {
+                                setError(e);
+                            }
+                        }}
+                    >
+                        <Picker
+                            api={api}
+                            path="/platform/tenants"
+                            label="Tenant"
+                            value={draftTenant}
+                            disabled={busy}
+                            change={(id) => {
+                                setTenant(id);
+                                setUser("");
+                            }}
+                        />
+                        {home && (
+                            <Picker
+                                key={draftTenant || home}
+                                api={api}
+                                path={`/platform/users?tenant_id=${draftTenant || home}`}
+                                label="User"
+                                value={draftUser}
+                                selectedName={
+                                    draftUser === user ? userName : undefined
+                                }
+                                empty="My owner view"
+                                disabled={busy}
+                                change={setUser}
+                            />
+                        )}
+                        <p>
+                            Select My owner view to use your full platform
+                            access.
+                        </p>
+                        <ErrorNotice error={error} />
+                        {!home && Boolean(error) && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setError(null);
+                                    setRetry((n) => n + 1);
+                                }}
+                            >
+                                Retry view options
+                            </button>
+                        )}
+                        <div className="form-actions">
+                            <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => setOpen(false)}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                className="primary"
+                                disabled={busy || !home}
+                            >
+                                {busy ? "Changing view…" : "Apply view"}
+                            </button>
+                        </div>
+                    </form>
+                </Modal>
+            )}
+        </>
     );
 }

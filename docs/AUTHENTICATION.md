@@ -154,3 +154,5 @@ Keep real credentials and tokens out of committed collections, shared examples,
 screenshots, and logs. The examples in this guide and the contract are synthetic.
 
 Platform-owner exception: the configured owner can select a workspace using X-CaseLantern-Tenant on their home hostname after POST /platform/tenant-access. The original account and bearer are verified on every request; logout revokes that token. Hidden attribution users cannot log in or recover passwords. See api/platform-tenants.md.
+
+Owner user view uses X-CaseLantern-User with the original owner bearer. /me adds platform_owner (boolean); effective identity and /capabilities follow the selected employee. User headers are rejected for login/recovery. See api/platform-tenants.md for validation, audit attribution and returning to owner view.

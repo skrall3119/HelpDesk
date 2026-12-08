@@ -497,3 +497,7 @@ Use [SPRINT_SCHEDULE.md](SPRINT_SCHEDULE.md) for the completed-work inventory, a
 ### Platform-owner access decision — December 8, 2026
 
 The configured platform owner is a global administrator. A tenant dropdown selects any tenant for all existing read/write capabilities, including inactive tenants. This extends the earlier provisioning-only owner scope. The owner remains absent from employee/assignee lists; edits retain audit attribution through hidden non-login records. Ordinary administrators remain tenant-bound. Selection uses the original home-tenant bearer, validated on every request, with tab-only cached selection.
+
+### Owner user view — December 8, 2026
+
+The owner may select a tenant and active employee through a Change view modal, opened at the bottom left. Apply the selected employee’s permissions and ownership rules on the server as well as in the UI. My owner view restores full owner access. Switching controls remain available to the original owner, and audit records retain the effective employee plus operator attribution in server logs.

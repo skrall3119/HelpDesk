@@ -6,7 +6,7 @@ async function setup(page: Page, owner = true, fail = false) {
         { id: "1", name: "Home", slug: "home", active: true },
         { id: "2", name: "Demo tenant", slug: "demo", active: false },
     ];
-    const requests: { path: string; tenant: string }[] = [];
+    const requests: { path: string; tenant: string; user: string }[] = [];
     await page.addInitScript(() => {
         if (!sessionStorage.getItem("caselantern.session.v1"))
             sessionStorage.setItem(
@@ -20,24 +20,40 @@ async function setup(page: Page, owner = true, fail = false) {
     await page.route("**/api/v1/**", async (route) => {
         const path = new URL(route.request().url()).pathname;
         const tenant = route.request().headers()["x-caselantern-tenant"] || "1";
-        requests.push({ path, tenant });
+        const user = route.request().headers()["x-caselantern-user"] || "";
+        requests.push({ path, tenant, user });
         if (path.endsWith("/me"))
             return route.fulfill({
                 json: {
+                    platform_owner: owner,
                     user: {
-                        id: tenant,
-                        name: "Owner",
+                        id: user || tenant,
+                        name: user ? "Jordan Parker" : "Owner",
                         email: "owner@example.test",
-                        role: "administrator",
+                        role: user ? "technician" : "administrator",
                     },
                 },
             });
         if (path.endsWith("/capabilities"))
             return route.fulfill({
                 json: {
-                    data: owner
-                        ? ["platform.tenants.switch", "tickets.read"]
-                        : ["tickets.read"],
+                    data:
+                        owner && !user
+                            ? [
+                                  "platform.tenants.switch",
+                                  "tickets.read",
+                                  "users.manage",
+                              ]
+                            : ["tickets.read"],
+                },
+            });
+        if (path.endsWith("/platform/users"))
+            return route.fulfill({
+                json: {
+                    data: [
+                        { id: "20", name: "Jordan Parker", role: "technician" },
+                    ],
+                    meta: { current_page: 1, last_page: 1 },
                 },
             });
         if (path.endsWith("/platform/tenants"))
@@ -70,42 +86,110 @@ async function setup(page: Page, owner = true, fail = false) {
     return requests;
 }
 
-test("owner switches, refreshes and returns home with the correct request context", async ({
+test("owner applies user permissions, refreshes and returns to owner view", async ({
     page,
 }) => {
     const requests = await setup(page);
-    await expect(page.getByLabel("Viewing tenant")).toHaveValue("1");
-    await page.getByLabel("Viewing tenant").selectOption("2");
-    await expect(page.getByLabel("Viewing tenant")).toHaveValue("2");
+    await expect(page.getByLabel("Tenant", { exact: true })).toHaveCount(0);
+    await page
+        .getByRole("button", { name: "Change view", exact: true })
+        .click();
+    await expect(
+        page.getByRole("dialog", { name: "Change view" }),
+    ).toBeVisible();
+    await page.getByLabel("Tenant", { exact: true }).selectOption("2");
+    await page.getByLabel("User", { exact: true }).selectOption("20");
+    expect(
+        requests.some((r) => r.path.endsWith("/tickets") && r.tenant === "2"),
+    ).toBe(false);
+    await page.getByRole("button", { name: "Apply view" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(
+        page.getByText("Viewing as Jordan Parker", { exact: false }),
+    ).toBeVisible();
     await expect
         .poll(() =>
             requests.some(
-                (r) => r.path.endsWith("/tickets") && r.tenant === "2",
+                (r) =>
+                    r.path.endsWith("/tickets") &&
+                    r.tenant === "2" &&
+                    r.user === "20",
             ),
         )
         .toBe(true);
+    await expect(
+        page
+            .getByRole("navigation", { name: "Main" })
+            .getByRole("button", { name: "Employees" }),
+    ).toHaveCount(0);
     await page.reload();
-    await expect(page.getByLabel("Viewing tenant")).toHaveValue("2");
-    await page.getByRole("button", { name: "Return to home tenant" }).click();
-    await expect(page.getByLabel("Viewing tenant")).toHaveValue("1");
+    await expect(
+        page.getByText("Viewing as Jordan Parker", { exact: false }),
+    ).toBeVisible();
+    await page
+        .getByRole("button", { name: "Change view", exact: true })
+        .click();
+    await expect(page.getByLabel("User", { exact: true })).toHaveValue("20");
+    await page.getByLabel("User", { exact: true }).selectOption("");
+    await page.getByRole("button", { name: "Apply view" }).click();
+    await expect(page.getByText("Owner view", { exact: false })).toBeVisible();
+    await expect(
+        page
+            .getByRole("navigation", { name: "Main" })
+            .getByRole("button", { name: "Employees" }),
+    ).toBeVisible();
 });
-
-test("failed switch keeps the previous workspace and selection", async ({
+test("cancel and failed switching preserve the current context", async ({
     page,
 }) => {
     await setup(page, true, true);
-    await page.getByLabel("Viewing tenant").selectOption("2");
+    await page
+        .getByRole("button", { name: "Change view", exact: true })
+        .click();
+    await page.getByLabel("Tenant", { exact: true }).selectOption("2");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(
+        page.getByRole("button", { name: "Change view", exact: true }),
+    ).toBeFocused();
+    await page
+        .getByRole("button", { name: "Change view", exact: true })
+        .click();
+    await expect(page.getByLabel("Tenant", { exact: true })).toHaveValue("");
+    await page.getByLabel("Tenant", { exact: true }).selectOption("2");
+    await page.getByRole("button", { name: "Apply view" }).click();
     await expect(page.getByText("Tenant access unavailable")).toBeVisible();
-    await expect(page.getByLabel("Viewing tenant")).toHaveValue("1");
     expect(
         await page.evaluate(() =>
             sessionStorage.getItem("caselantern.owner-tenant.v1"),
         ),
     ).toBeNull();
 });
-
-test("ordinary administrators have no tenant switcher", async ({ page }) => {
+test("ordinary administrators have no change-view control", async ({
+    page,
+}) => {
     await setup(page, false);
     await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-    await expect(page.getByLabel("Viewing tenant")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Change view" })).toHaveCount(
+        0,
+    );
+});
+test("change-view modal fits mobile and escape returns focus", async ({
+    page,
+}) => {
+    await setup(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page
+        .getByRole("button", { name: "Change view", exact: true })
+        .click();
+    await expect(page.getByLabel("User", { exact: true })).toBeVisible();
+    expect(
+        await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+    ).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(
+        page.getByRole("button", { name: "Change view", exact: true }),
+    ).toBeFocused();
 });
