@@ -44,6 +44,7 @@ class PlatformOwnerAccessPostgresTest extends ApiPostgresTest
         $ticket = $this->postJson($this->url('tickets'), ['client_id' => $client['id'], 'contact_id' => (string) $contact, 'subject' => 'Owner ticket', 'description' => 'Synthetic ticket'], $this->selected())->assertCreated()->json('data');
         $this->postJson($this->url('tickets/'.$ticket['id'].'/comments'), ['body' => 'Owner comment'], $this->selected())->assertCreated()->assertJsonPath('data.user_id', $actor);
         $this->assertSame($this->pair['a']['user_id'], (string) DB::table('users')->where('id', $actor)->value('platform_owner_id'));
+        $this->assertSame($actor, (string) DB::table('ticket_activities')->where('ticket_id', $ticket['id'])->value('user_id'));
         $this->getJson($this->url('assignees'), $this->selected())->assertJsonMissing(['id' => $actor]);
         $this->getJson($this->url('clients/'.$client['id']), $this->headers)->assertNotFound();
         $this->getJson($this->url('me', 'b'), $this->headers)->assertUnauthorized();
@@ -51,6 +52,20 @@ class PlatformOwnerAccessPostgresTest extends ApiPostgresTest
         $this->postJson($this->url('logout'), [], $this->selected())->assertNoContent();
         $this->getJson($this->url('me'), $this->selected())->assertUnauthorized();
         $this->getJson($this->url('me'), $this->headers)->assertUnauthorized();
+    }
+
+    public function test_local_admin_cannot_discover_or_manage_the_hidden_owner(): void
+    {
+        $actor = $this->prepare();
+        $hidden = DB::table('users')->where('id', $actor)->first();
+        $this->postJson($this->url('login', 'b'), ['email' => $hidden->email, 'password' => $hidden->password])->assertUnauthorized();
+        $login = $this->postJson($this->url('login', 'b'), ['email' => 'shared@example.test', 'password' => 'Synthetic fixture password only'])->assertOk();
+        $local = ['Authorization' => 'Bearer '.$login->json('access_token')];
+        $this->getJson($this->url('admin/users', 'b'), $local)->assertOk()->assertJsonPath('meta.total', 1);
+        $this->getJson($this->url('admin/users/'.$actor, 'b'), $local)->assertNotFound();
+        $this->getJson($this->url('me', 'b'), [...$local, 'X-CaseLantern-Tenant' => $this->pair['a']['tenant_id']])->assertForbidden();
+        $version = DB::table('users')->where('id', $this->pair['b']['user_id'])->value('updated_at');
+        $this->postJson($this->url('admin/users/'.$this->pair['b']['user_id'].'/deactivate', 'b'), ['updated_at' => $version], $local)->assertConflict();
     }
 
     public function test_forged_selection_and_owner_revocation_are_rejected(): void
