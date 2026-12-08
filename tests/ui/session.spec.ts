@@ -130,7 +130,9 @@ test("revoked token is discarded on restoration", async ({ page }) => {
     state.rejected = true;
     const rejected = page.waitForResponse(
         (response) =>
-            response.url().endsWith("/me") && response.status() === 401,
+            ["/me", "/capabilities"].some((path) =>
+                response.url().endsWith(path),
+            ) && response.status() === 401,
     );
     await page.reload();
     await rejected;
