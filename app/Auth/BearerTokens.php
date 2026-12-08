@@ -10,6 +10,11 @@ class BearerTokens
 {
     public function authenticate(Request $request): ?User
     {
+        if ($actor = $request->attributes->get('platform_actor')) {
+            DB::selectOne("SELECT set_config('app.user_id', ?, true)", [(string) $actor->id]);
+
+            return $actor;
+        }
         $token = $request->bearerToken();
         $tenantId = $request->attributes->get('tenant_id');
         if (! $tenantId || ! is_string($token) || ! preg_match('/^[a-f0-9]{64}$/D', $token)) {
@@ -23,6 +28,7 @@ class BearerTokens
         }
 
         $user = User::where('tenant_id', $tenantId)->whereKey($record->user_id)
+            ->whereNull('platform_owner_id')
             ->where('active', true)->whereNull('deleted_at')->first();
         if (! $user || ! hash_equals($record->password_fingerprint, hash('sha256', $user->password))) {
             return null;

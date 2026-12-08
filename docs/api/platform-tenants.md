@@ -85,3 +85,17 @@ unknown input. Creation additionally returns 409 for occupied slug, 429 with
 errors use the common generic message. Neither response exposes passwords/hashes.
 
 See [OpenAPI contract](../openapi/platform-tenants.json).
+
+## Platform-owner tenant selection
+
+The configured owner may view and edit all tenant workspaces, including inactive tenants. Sign in on the owner's home subdomain. GET /api/v1/platform/tenants supports q (name/subdomain literal search, max 255), page (1–1000000), and per_page (1–100, default 25). Response example:
+
+```json
+{"data":[{"id":"2","name":"Demo","slug":"demo","active":true}],"meta":{"current_page":1,"last_page":1,"total":1,"per_page":25},"selected":{"id":"1","name":"Home","slug":"home","active":true},"home_tenant_id":"1"}
+```
+
+POST /api/v1/platform/tenant-access with {"tenant_id":"2"} prepares the target and returns 204. The positive bigint ID must be at most 9223372036854775807; extra fields are rejected. Then send X-CaseLantern-Tenant: 2 alongside the original bearer on the home hostname for workspace operations. Omit the header to return home. Logout in any selected workspace revokes the original bearer. No new token is issued and expiry is unchanged.
+
+Selection returns 401 for invalid/expired/revoked credentials, 403 for non-owners, 404 for an unknown target, 409 for an unprepared target, and 422 for invalid input. Login and password recovery reject selection headers with 403. Ordinary tenant hosts remain isolated and inactive tenant hosts return 404. Every selected request checks the source account's active state, administrator role, configured owner IDs and password fingerprint.
+
+The owner is excluded from employee and assignee lists. A hidden non-login attribution record in each visited tenant preserves foreign keys and audit history, linked to the original owner. These records cannot be managed as employees and do not count toward the last local administrator rule. Existing validation, optimistic concurrency and audit rules still apply.

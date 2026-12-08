@@ -19,6 +19,7 @@ class AuthenticationController extends Controller
             'password' => ['required', 'string', 'max:1024'],
         ]);
         $user = User::where('tenant_id', $request->attributes->get('tenant_id'))
+            ->whereNull('platform_owner_id')
             ->whereRaw('lower(email) = ?', [strtolower($data['email'])])
             ->where('active', true)->whereNull('deleted_at')->first();
 
@@ -43,7 +44,9 @@ class AuthenticationController extends Controller
 
     public function logout(Request $request): Response
     {
-        DB::table('access_tokens')->where('tenant_id', $request->attributes->get('tenant_id'))
+        $tenant = $request->attributes->get('platform_identity')?->tenant_id ?? $request->attributes->get('tenant_id');
+        DB::selectOne("SELECT set_config('app.tenant_id', ?, true)", [(string) $tenant]);
+        DB::table('access_tokens')->where('tenant_id', $tenant)
             ->where('id', $request->attributes->get('access_token_id'))->delete();
 
         return response()->noContent();

@@ -65,6 +65,7 @@ class PasswordRecoveryController extends EndpointController
     private function administrator(Request $request, string $email): ?object
     {
         return $this->table($request, 'users')->whereRaw('lower(email) = ?', [strtolower($email)])
+            ->whereNull('platform_owner_id')
             ->where('role', 'administrator')->where('active', true)->whereNull('deleted_at')->lockForUpdate()->first();
     }
 }

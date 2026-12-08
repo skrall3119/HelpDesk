@@ -141,3 +141,5 @@ navigation, unsaved input, and mobile modal focus/layout.
 Session regressions cover refresh restoration with fresh identity/permissions,
 unchanged expiry, logout/revocation, malformed/expired caches, retry after temporary
 server failure, blocked storage, independent tabs and idle absolute expiry.
+
+The platform owner has a searchable, paginated tenant dropdown in the sidebar, including inactive tenants and a return-home action. Selection stays on the home origin and is cached only in sessionStorage. Switching prepares access, verifies identity and capabilities, clears workspace filters and remounts the workspace. Failed switching leaves the current selection intact. Open forms prompt before switching. Logout clears bearer and selection.

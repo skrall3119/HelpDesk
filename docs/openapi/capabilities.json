@@ -61,8 +61,14 @@
           "401": {
             "description": "Missing, expired, revoked or wrong-tenant bearer token"
           },
+          "403": {
+            "description": "Insufficient capability or non-owner tenant override"
+          },
           "404": {
             "description": "Unknown or inactive tenant"
+          },
+          "409": {
+            "description": "Selected tenant not prepared"
           },
           "413": {
             "description": "Request exceeds 128 KiB"
@@ -70,7 +76,20 @@
           "422": {
             "description": "Input fields are not supported"
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "X-CaseLantern-Tenant",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only, using the original bearer on the home hostname. Prepare the target with POST /platform/tenant-access first. Includes inactive tenants. Non-owners receive 403; unprepared targets 409.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "2"
+          }
+        ]
       }
     }
   },

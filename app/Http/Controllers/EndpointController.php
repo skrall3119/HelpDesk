@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Auth\PlatformOwner;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
@@ -31,7 +32,14 @@ abstract class EndpointController extends Controller
             $query->lockForUpdate();
         }
 
-        return $query->first() ?? abort(404);
+        $row = $query->first() ?? abort(404);
+        if ($table === 'users') {
+            $owner = $request->user('api') && PlatformOwner::allows($request->user('api'));
+            abort_if($row->platform_owner_id !== null && (! $owner || (string) $row->id !== (string) $request->user('api')->id), 404);
+            abort_if((string) $row->id === (string) config('platform.owner_user_id') && ! $owner, 404);
+        }
+
+        return $row;
     }
 
     protected function input(Request $request, array $rules): array

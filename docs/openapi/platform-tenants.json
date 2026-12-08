@@ -144,6 +144,9 @@
               }
             }
           },
+          "409": {
+            "description": "Selected tenant not prepared"
+          },
           "413": {
             "description": "Request body exceeds 128 KiB",
             "content": {
@@ -206,7 +209,20 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "X-CaseLantern-Tenant",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only, using the original bearer on the home hostname. Prepare the target with POST /platform/tenant-access first. Includes inactive tenants. Non-owners receive 403; unprepared targets 409.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "2"
+          }
+        ]
       }
     },
     "/platform/tenants": {
@@ -582,7 +598,230 @@
               }
             }
           }
+        },
+        "parameters": [
+          {
+            "name": "X-CaseLantern-Tenant",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only, using the original bearer on the home hostname. Prepare the target with POST /platform/tenant-access first. Includes inactive tenants. Non-owners receive 403; unprepared targets 409.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "2"
+          }
+        ]
+      },
+      "get": {
+        "summary": "List and search all tenants (platform owner only)",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "X-CaseLantern-Tenant",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only, using the original bearer on the home hostname. Prepare the target with POST /platform/tenant-access first. Includes inactive tenants. Non-owners receive 403; unprepared targets 409.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "2"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tenant directory and current selection; no-store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta",
+                    "selected",
+                    "home_tenant_id"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "slug",
+                          "active"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "selected": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "slug",
+                        "active"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "active": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "home_tenant_id": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "current_page": {
+                          "type": "integer"
+                        },
+                        "last_page": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "per_page": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired or revoked home bearer"
+          },
+          "403": {
+            "description": "Not the configured active owner"
+          },
+          "404": {
+            "description": "Unknown host or target"
+          },
+          "409": {
+            "description": "Selected tenant not prepared"
+          },
+          "422": {
+            "description": "Invalid or unsupported input"
+          }
         }
+      }
+    },
+    "/platform/tenant-access": {
+      "post": {
+        "summary": "Prepare hidden owner attribution in a tenant",
+        "description": "Idempotent. No new bearer or expiry extension; no login-capable employee is created.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "tenant_id"
+                ],
+                "properties": {
+                  "tenant_id": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,18}$",
+                    "description": "Positive bigint, maximum 9223372036854775807"
+                  }
+                }
+              },
+              "example": {
+                "tenant_id": "2"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Ready for X-CaseLantern-Tenant requests"
+          },
+          "401": {
+            "description": "Invalid, expired or revoked home bearer"
+          },
+          "403": {
+            "description": "Not the configured active owner"
+          },
+          "404": {
+            "description": "Unknown host or target"
+          },
+          "409": {
+            "description": "Selected tenant not prepared"
+          },
+          "422": {
+            "description": "Invalid or unsupported input"
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CaseLantern-Tenant",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only, using the original bearer on the home hostname. Prepare the target with POST /platform/tenant-access first. Includes inactive tenants. Non-owners receive 403; unprepared targets 409.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "2"
+          }
+        ]
       }
     }
   },

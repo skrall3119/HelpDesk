@@ -1,9 +1,27 @@
 export const sessionKey = "caselantern.session.v1";
+const tenantKey = "caselantern.owner-tenant.v1";
+export function readOwnerTenant(): string {
+    try {
+        const value = window.sessionStorage.getItem(tenantKey) || "";
+        return /^[1-9][0-9]{0,18}$/.test(value) ? value : "";
+    } catch {
+        return "";
+    }
+}
+export function saveOwnerTenant(id: string): void {
+    try {
+        if (id) window.sessionStorage.setItem(tenantKey, id);
+        else window.sessionStorage.removeItem(tenantKey);
+    } catch {
+        /* In-memory switching still works if browser storage is disabled. */
+    }
+}
 export type CachedSession = { token: string; expiresAt: string };
 
 export function clearSession() {
     try {
         window.sessionStorage.removeItem(sessionKey);
+        window.sessionStorage.removeItem(tenantKey);
     } catch {
         /* Storage may be disabled. */
     }

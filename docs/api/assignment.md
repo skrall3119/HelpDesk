@@ -127,3 +127,5 @@ tenant 404 shape. A conflict never silently overwrites the concurrent change.
 ```json
 {"code":"validation_failed","message":"The given data was invalid.","errors":{"name":["The name field is required."]}}
 ```
+
+Platform-owner identities are excluded from the assignee directory. The owner may still claim a ticket using their internal attribution identity. Ordinary users cannot target hidden owner records by ID.
