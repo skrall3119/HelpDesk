@@ -98,6 +98,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -c "ALTER ROLE caselantern_app PASSWORD 'ci-runtime-only';"
           createdb -O caselantern_migrator caselantern_provisioning_test
           createdb -O caselantern_migrator caselantern_upgrade_test
+          PGDATABASE=caselantern_provisioning_test psql -X -v ON_ERROR_STOP=1 -c "REVOKE CONNECT ON DATABASE caselantern_provisioning_test FROM PUBLIC; GRANT CONNECT ON DATABASE caselantern_provisioning_test TO caselantern_app, caselantern_migrator;" -f database/setup/provisioning-grants.sql
 
       - name: Apply Laravel migrations as owner and runtime grants
         run: |

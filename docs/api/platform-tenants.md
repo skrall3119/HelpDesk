@@ -17,6 +17,8 @@ administrators cannot assign this privilege through employee forms or APIs.
 
 1. A database administrator runs `database/setup/provisioning-role.sql` once and
    assigns a unique password using `\password caselantern_provisioner` in psql.
+   Run `database/setup/provisioning-grants.sql` against the intended application
+   database to grant CONNECT explicitly, including where PUBLIC CONNECT is revoked.
 2. Apply migrations using the usual command-scoped migration credentials.
 3. Configure `DB_PROVISIONING_USERNAME=caselantern_provisioner` and its password.
    This role can execute only the fixed provisioning function; it has no table
