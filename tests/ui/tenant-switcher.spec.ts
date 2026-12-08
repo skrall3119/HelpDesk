@@ -132,7 +132,10 @@ test("owner applies user permissions, refreshes and returns to owner view", asyn
     await expect(page.getByLabel("User", { exact: true })).toHaveValue("20");
     await page.getByLabel("User", { exact: true }).selectOption("");
     await page.getByRole("button", { name: "Apply view" }).click();
-    await expect(page.getByText("Owner view", { exact: false })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator(".sidebar-bottom small")).toContainText(
+        "Owner view",
+    );
     await expect(
         page
             .getByRole("navigation", { name: "Main" })
