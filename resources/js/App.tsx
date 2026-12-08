@@ -703,8 +703,6 @@ function Workspace({
                 </nav>
                 <div className="sidebar-bottom">
                     {tenantSwitcher}
-                    <strong>{user.name}</strong>
-                    <span className="role">{user.role}</span>
                     <button disabled={loggingOut} onClick={logout}>
                         Sign out
                     </button>

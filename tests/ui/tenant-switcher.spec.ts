@@ -105,7 +105,7 @@ test("owner applies user permissions, refreshes and returns to owner view", asyn
     await page.getByRole("button", { name: "Apply view" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
-        page.getByText("Viewing as Jordan Parker", { exact: false }),
+        page.getByRole("button", { name: "Change view", exact: true }),
     ).toBeVisible();
     await expect
         .poll(() =>
@@ -124,7 +124,7 @@ test("owner applies user permissions, refreshes and returns to owner view", asyn
     ).toHaveCount(0);
     await page.reload();
     await expect(
-        page.getByText("Viewing as Jordan Parker", { exact: false }),
+        page.getByRole("button", { name: "Change view", exact: true }),
     ).toBeVisible();
     await page
         .getByRole("button", { name: "Change view", exact: true })
@@ -133,9 +133,15 @@ test("owner applies user permissions, refreshes and returns to owner view", asyn
     await page.getByLabel("User", { exact: true }).selectOption("");
     await page.getByRole("button", { name: "Apply view" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.locator(".sidebar-bottom small")).toContainText(
-        "Owner view",
-    );
+    await expect(page.locator(".sidebar-bottom > button")).toHaveText([
+        "Change view",
+        "Sign out",
+    ]);
+    await expect(
+        page.locator(
+            ".sidebar-bottom small, .sidebar-bottom strong, .sidebar-bottom .role",
+        ),
+    ).toHaveCount(0);
     await expect(
         page
             .getByRole("navigation", { name: "Main" })

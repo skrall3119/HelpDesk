@@ -136,7 +136,6 @@ export function TenantSwitcher({
     const [open, setOpen] = useState(false),
         [draftTenant, setTenant] = useState(tenant),
         [draftUser, setUser] = useState(user);
-    const [tenantName, setTenantName] = useState("");
     const [home, setHome] = useState(""),
         [error, setError] = useState<unknown>(null),
         [retry, setRetry] = useState(0);
@@ -149,7 +148,6 @@ export function TenantSwitcher({
             .then((r) => {
                 if (!controller.signal.aborted) {
                     setHome(r.home_tenant_id || "");
-                    setTenantName(r.selected?.name || "");
                 }
             })
             .catch((e) => {
@@ -170,11 +168,6 @@ export function TenantSwitcher({
             >
                 Change view
             </button>
-            <small>
-                {tenantName}
-                {tenantName ? " · " : ""}
-                {user ? `Viewing as ${userName}` : "Owner view"}
-            </small>
             {open && (
                 <Modal
                     title="Change view"
