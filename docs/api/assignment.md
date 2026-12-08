@@ -129,3 +129,5 @@ tenant 404 shape. A conflict never silently overwrites the concurrent change.
 ```
 
 Platform-owner identities are excluded from the assignee directory. The owner may still claim a ticket using their internal attribution identity. Ordinary users cannot target hidden owner records by ID.
+
+The assignee directory accepts optional q (string, maximum 255 characters), a case-insensitive literal name substring applied before pagination. Example: GET /api/v1/assignees?q=Morgan&per_page=25&page=1. Empty matches return a 200 collection with data:[]; invalid q or unsupported fields return 422. Authentication, tenant isolation and active-employee eligibility are unchanged.

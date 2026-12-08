@@ -241,7 +241,7 @@ test("search and selection share one keyboard-accessible field", async ({
     await expect(user).toHaveAttribute("aria-expanded", "false");
     await user.click();
     await user.fill("Uncommitted query");
-    await expect(page.getByText("No matching users.")).toBeVisible();
+    await expect(page.getByText("No matching options.")).toBeVisible();
     await user.press("Escape");
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(user).toHaveValue(/Jordan Parker/);

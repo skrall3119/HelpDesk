@@ -1,3 +1,4 @@
+import { Select } from "./SearchableSelect";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ApiError, json } from "./api";
@@ -356,13 +357,14 @@ export function RecordForm({
                                     {f.label}
                                     {f.required ? " *" : ""}
                                     {f.options ? (
-                                        <select
+                                        <Select
+                                            aria-label={f.label}
                                             value={values[f.key] || ""}
                                             required={f.required}
-                                            onChange={(e) =>
+                                            onChange={(value) =>
                                                 setValues({
                                                     ...values,
-                                                    [f.key]: e.target.value,
+                                                    [f.key]: value,
                                                 })
                                             }
                                         >
@@ -379,7 +381,7 @@ export function RecordForm({
                                                     {label}
                                                 </option>
                                             ))}
-                                        </select>
+                                        </Select>
                                     ) : f.type === "textarea" ? (
                                         <textarea
                                             value={values[f.key] || ""}

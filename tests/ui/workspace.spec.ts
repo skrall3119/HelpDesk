@@ -1,3 +1,4 @@
+import { selectChoice } from "./select-choice";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
@@ -199,7 +200,7 @@ test("Table, Inbox and Board share filters and preserve browser navigation", asy
     page,
 }) => {
     await setup(page);
-    await page.getByLabel("Priority", { exact: true }).selectOption("high");
+    await selectChoice(page.getByLabel("Priority", { exact: true }), "high");
     await expect(page.getByText("1 matching tickets")).toBeVisible();
     await page.getByRole("button", { name: "Inbox", exact: false }).click();
     await expect(page.locator(".inbox-queue .ticket-card")).toHaveCount(1);
@@ -210,7 +211,7 @@ test("Table, Inbox and Board share filters and preserve browser navigation", asy
     await expect(page.locator(".inbox")).toBeVisible();
     await page.getByRole("button", { name: "Clear filters" }).click();
     await page.getByRole("button", { name: "Board", exact: false }).click();
-    await page.getByLabel("Status", { exact: true }).selectOption("all");
+    await selectChoice(page.getByLabel("Status", { exact: true }), "all");
     await expect(page.locator(".board-column")).toHaveCount(5);
 });
 
@@ -249,7 +250,7 @@ test("conflicts preserve reason and never automatically replay a status mutation
     const state = await setup(page);
     state.conflict();
     await page.getByRole("button", { name: /CL-000142 VPN/ }).click();
-    await page.getByLabel("Change status").selectOption("closed");
+    await selectChoice(page.getByLabel("Change status"), "closed");
     await page.getByLabel("Closure note").fill("Replaced the gateway.");
     await page.getByRole("button", { name: "Update status" }).click();
     await expect(page.getByRole("alert")).toContainText("Stale ticket");
@@ -277,7 +278,7 @@ test("admin assignment uses current version and preserves an unsaved comment", a
     const state = await setup(page, true);
     await page.getByRole("button", { name: /CL-000142 VPN/ }).click();
     await page.getByLabel("Add internal comment").fill("Still investigating.");
-    await page.getByLabel("Assignee", { exact: true }).selectOption("7");
+    await selectChoice(page.getByLabel("Assignee", { exact: true }), "7");
     await page
         .getByRole("button", { name: "Assign ticket", exact: true })
         .click();
@@ -298,14 +299,16 @@ test("ticket creation resets dependent contact and submits documented fields onl
     await page
         .getByRole("button", { name: "New ticket", exact: false })
         .click();
-    await page.getByLabel("Client", { exact: true }).selectOption("42");
-    await page.getByLabel("Contact", { exact: true }).selectOption("43");
-    await page.getByLabel("Client", { exact: true }).selectOption("44");
-    await expect(page.getByLabel("Contact", { exact: true })).toHaveValue("");
-    await page.getByLabel("Contact", { exact: true }).selectOption("45");
+    await selectChoice(page.getByLabel("Client", { exact: true }), "42");
+    await selectChoice(page.getByLabel("Contact", { exact: true }), "43");
+    await selectChoice(page.getByLabel("Client", { exact: true }), "44");
+    await expect(page.getByLabel("Contact", { exact: true })).toHaveValue(
+        "Select contact",
+    );
+    await selectChoice(page.getByLabel("Contact", { exact: true }), "45");
     await page.getByLabel("Subject", { exact: true }).fill("New issue");
     await page.getByLabel("Description", { exact: true }).fill("Issue details");
-    await page.locator("#priority").selectOption("high");
+    await selectChoice(page.locator("#priority"), "high");
     await page
         .getByRole("button", { name: "Create ticket", exact: true })
         .click();
@@ -389,4 +392,101 @@ test("capture the three implemented views for visual review", async ({
             fullPage: true,
         });
     }
+});
+
+test("client and contact selectors search and paginate without losing dependency rules", async ({
+    page,
+}) => {
+    await setup(page);
+    const queries: string[] = [];
+    await page.route("**/api/v1/clients?**", (route) => {
+        const u = new URL(route.request().url());
+        queries.push(u.search);
+        const second = u.searchParams.get("page") === "2";
+        return route.fulfill({
+            json: {
+                data: second
+                    ? [{ id: "44", name: "Cedar Studio" }]
+                    : [{ id: "42", name: "Northstar" }],
+                meta: {
+                    current_page: second ? 2 : 1,
+                    last_page: 2,
+                    total: 51,
+                    per_page: 50,
+                },
+            },
+        });
+    });
+    await page.route("**/api/v1/clients/44/contacts?**", (route) => {
+        queries.push(new URL(route.request().url()).search);
+        return route.fulfill({
+            json: collection([{ id: "45", name: "Taylor Reed" }]),
+        });
+    });
+    await page
+        .getByRole("button", { name: "New ticket", exact: false })
+        .click();
+    await page.getByRole("combobox", { name: "Client", exact: true }).click();
+    await page.getByRole("button", { name: "Next client page" }).click();
+    await page
+        .getByRole("option", { name: "Cedar Studio", exact: true })
+        .click();
+    await expect(
+        page.getByRole("combobox", { name: "Client", exact: true }),
+    ).toHaveValue("Cedar Studio");
+    const contact = page.getByRole("combobox", {
+        name: "Contact",
+        exact: true,
+    });
+    await contact.fill("Taylor");
+    await expect(
+        page.getByRole("option", { name: "Taylor Reed", exact: true }),
+    ).toBeVisible();
+    await contact.press("ArrowDown");
+    await contact.press("Enter");
+    await expect(contact).toHaveValue("Taylor Reed");
+    expect(queries.some((q) => q.includes("page=2"))).toBe(true);
+    expect(
+        queries.some((q) => q.includes("q=Taylor") && q.includes("active=1")),
+    ).toBe(true);
+});
+
+test("employee lookup searches beyond loaded assignees and typing does not change selection", async ({
+    page,
+}) => {
+    const state = await setup(page, true);
+    const searches: string[] = [];
+    await page.route("**/api/v1/assignees?**", (route) => {
+        const q = new URL(route.request().url()).searchParams.get("q") || "";
+        searches.push(q);
+        return route.fulfill({
+            json: collection(
+                q === "Remote"
+                    ? [
+                          {
+                              id: "88",
+                              name: "Remote Employee",
+                              role: "technician",
+                          },
+                      ]
+                    : q
+                      ? []
+                      : [user],
+            ),
+        });
+    });
+    await page.getByRole("button", { name: /CL-000142 VPN/ }).click();
+    const field = page.getByRole("combobox", { name: "Assignee", exact: true });
+    await field.fill("Remote");
+    await page.getByRole("option", { name: /Remote Employee/ }).click();
+    await field.fill("No such employee");
+    await expect(page.getByText("No matching options.")).toBeVisible();
+    await field.press("Escape");
+    await expect(field).toHaveValue("Remote Employee");
+    await page
+        .getByRole("button", { name: "Assign ticket", exact: true })
+        .click();
+    await expect(page.getByText("Saved successfully.")).toBeVisible();
+    expect(state.mutations[0].body.assigned_user_id).toBe("88");
+    expect(searches).toContain("Remote");
 });

@@ -147,3 +147,5 @@ The platform owner opens a Change view modal from the bottom-left sidebar button
 Selected user IDs are cached only in sessionStorage alongside tenant selection. Restoring rechecks identity and permissions; invalid selections offer a return to the home owner view. User view keeps the Change view control while hiding controls outside the effective user’s permissions.
 
 Change view selectors combine typing and choosing in one field. Arrow keys navigate results, Enter selects, and Escape dismisses suggestions while retaining the selected value. Typing alone does not change the applied selection.
+
+All entity pickers and fixed-option dropdowns share SearchableSelect.tsx. Remote client, contact and employee searches are applied server-side before pagination; contacts remain scoped to the chosen client and are reset when it changes. Existing selected clients/contacts resolve their display names independently of the current result page. Static status, priority, role, type and sorting options filter locally. Typed text is not a selection; required fields remain invalid until an option is chosen.

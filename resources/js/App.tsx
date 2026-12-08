@@ -1,3 +1,4 @@
+import { Select } from "./SearchableSelect";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ApiError, createApi, json } from "./api";
@@ -856,12 +857,12 @@ function Workspace({
                             </label>
                             <label>
                                 Status
-                                <select
+                                <Select
                                     aria-label="Status"
                                     value={params.get("status") || ""}
-                                    onChange={(e) =>
+                                    onChange={(value) =>
                                         update({
-                                            status: e.target.value,
+                                            status: value,
                                             page: null,
                                             ticket: null,
                                         })
@@ -876,16 +877,16 @@ function Workspace({
                                             </option>
                                         ),
                                     )}
-                                </select>
+                                </Select>
                             </label>
                             <label>
                                 Priority
-                                <select
+                                <Select
                                     aria-label="Priority"
                                     value={params.get("priority") || ""}
-                                    onChange={(e) =>
+                                    onChange={(value) =>
                                         update({
-                                            priority: e.target.value,
+                                            priority: value,
                                             page: null,
                                             ticket: null,
                                         })
@@ -895,23 +896,23 @@ function Workspace({
                                     {priorities.map((p) => (
                                         <option key={p}>{p}</option>
                                     ))}
-                                </select>
+                                </Select>
                             </label>
                             <label>
                                 Sort
-                                <select
+                                <Select
                                     aria-label="Sort"
                                     value={params.get("sort") || "newest"}
-                                    onChange={(e) =>
+                                    onChange={(value) =>
                                         update({
-                                            sort: e.target.value,
+                                            sort: value,
                                             page: null,
                                         })
                                     }
                                 >
                                     <option value="newest">Newest first</option>
                                     <option value="oldest">Oldest first</option>
-                                </select>
+                                </Select>
                             </label>
                             <button
                                 onClick={() => {

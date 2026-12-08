@@ -69,6 +69,17 @@
               "pattern": "^[1-9][0-9]{0,18}$"
             },
             "example": "42"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Case-insensitive literal substring of employee name, applied before pagination. Only active eligible employees in the selected tenant are returned.",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "example": "Morgan"
           }
         ],
         "responses": {

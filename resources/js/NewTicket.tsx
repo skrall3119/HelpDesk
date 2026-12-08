@@ -1,3 +1,4 @@
+import { Select } from "./SearchableSelect";
 import { useState } from "react";
 import { ApiError, json } from "./api";
 import type { Api } from "./api";
@@ -95,15 +96,15 @@ export function NewTicket({
                     onChange={(e) => setDescription(e.target.value)}
                 />
                 <label htmlFor="priority">Priority</label>
-                <select
+                <Select
                     id="priority"
                     value={priority}
-                    onChange={(e) => setPriority(e.target.value)}
+                    onChange={(value) => setPriority(value)}
                 >
                     {priorities.map((p) => (
                         <option key={p}>{p}</option>
                     ))}
-                </select>
+                </Select>
                 <div className="form-footer">
                     <small>Starts Open. You can claim it after creation.</small>
                     <button

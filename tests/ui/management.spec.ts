@@ -1,3 +1,4 @@
+import { selectChoice } from "./select-choice";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
@@ -587,7 +588,7 @@ test("client and contacts can be edited, primary replaced, deactivated and react
     await confirm(page, "Make primary contact");
     await taylor.getByRole("button", { name: "Deactivate contact" }).click();
     await confirm(page, "Deactivate contact");
-    await page.getByLabel("Contact status").selectOption("0");
+    await selectChoice(page.getByLabel("Contact status"), "0");
     await expect(taylor).toBeVisible();
     await expect(sam).not.toBeVisible();
     await taylor.getByRole("button", { name: "Reactivate contact" }).click();
@@ -633,7 +634,7 @@ test("employee administration supports validation, roles and lifecycle including
         has: page.getByRole("heading", { name: "Casey", exact: true }),
     });
     await card.getByRole("button", { name: "Edit employee" }).click();
-    await page.getByRole("dialog").getByLabel("Role").selectOption("manager");
+    await selectChoice(page.getByRole("dialog").getByLabel("Role"), "manager");
     await page
         .getByRole("dialog")
         .getByRole("button", { name: "Save", exact: true })
@@ -804,22 +805,14 @@ test("changing ticket client requires a new contact and sends the pair together"
         .getByRole("button", { name: "Edit ticket", exact: true })
         .click();
     const dialog = page.getByRole("dialog");
-    await expect(
-        dialog
-            .getByLabel("Client", { exact: true })
-            .locator("option", { hasText: "Southstar" }),
-    ).toBeAttached();
-    await dialog.getByLabel("Client", { exact: true }).selectOption("52");
-    await expect(dialog.getByLabel("Contact", { exact: true })).toHaveValue("");
+    await selectChoice(dialog.getByLabel("Client", { exact: true }), "52");
+    await expect(dialog.getByLabel("Contact", { exact: true })).toHaveValue(
+        "Select contact",
+    );
     await expect(
         dialog.getByRole("button", { name: "Save", exact: true }),
     ).toBeDisabled();
-    await expect(
-        dialog
-            .getByLabel("Contact", { exact: true })
-            .locator("option", { hasText: "New contact" }),
-    ).toBeAttached();
-    await dialog.getByLabel("Contact", { exact: true }).selectOption("53");
+    await selectChoice(dialog.getByLabel("Contact", { exact: true }), "53");
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(dialog).not.toBeVisible();
     expect(state.calls.at(-1)?.body).toEqual({

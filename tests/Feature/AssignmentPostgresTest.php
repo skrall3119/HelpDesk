@@ -15,6 +15,18 @@ class AssignmentPostgresTest extends ApiPostgresTest
     use ConcurrentRequests;
     use TicketFixture;
 
+    public function test_assignee_search_is_literal_case_insensitive_and_tenant_scoped(): void
+    {
+        $this->role('administrator');
+        $id = DB::table('users')->insertGetId(['tenant_id' => $this->pair['a']['tenant_id'], 'name' => 'Morgan 100% Reed', 'email' => 'search@example.test', 'role' => 'technician', 'password' => Hash::make('Synthetic password')]);
+        $this->getJson($this->url('assignees?q=MORGAN&per_page=1'), $this->headers)->assertOk()->assertJsonPath('data.0.id', (string) $id)->assertJsonPath('meta.total', 1);
+        $this->getJson($this->url('assignees?q=%25'), $this->headers)->assertOk()->assertJsonPath('meta.total', 1);
+        $this->getJson($this->url('assignees?q=shared'), $this->headers)->assertOk()->assertJsonPath('meta.total', 0);
+        DB::table('users')->where('id', $id)->update(['active' => false]);
+        $this->getJson($this->url('assignees?q=Morgan'), $this->headers)->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson($this->url('assignees?q='.str_repeat('a', 256)), $this->headers)->assertUnprocessable();
+    }
+
     public function test_two_independent_http_processes_produce_one_claim_winner(): void
     {
         $ticket = $this->ticketFixture();

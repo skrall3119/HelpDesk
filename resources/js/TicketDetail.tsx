@@ -1,3 +1,4 @@
+import { Select } from "./SearchableSelect";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ApiError, json } from "./api";
@@ -435,13 +436,11 @@ export function TicketDetail({
                                     <label htmlFor="next-status">
                                         Change status
                                     </label>
-                                    <select
+                                    <Select
                                         id="next-status"
                                         value={status}
-                                        onChange={(e) =>
-                                            setStatus(
-                                                e.target.value as Status | "",
-                                            )
+                                        onChange={(value) =>
+                                            setStatus(value as Status | "")
                                         }
                                     >
                                         <option value="">
@@ -463,7 +462,7 @@ export function TicketDetail({
                                                     : ""}
                                             </option>
                                         ))}
-                                    </select>
+                                    </Select>
                                     {status &&
                                         (status === "closed" ||
                                             status === "on_hold" ||

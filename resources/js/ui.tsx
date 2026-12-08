@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { RemoteSelect } from "./SearchableSelect";
 import type { Api } from "./api";
 import { errorText } from "./api";
-import type { Named, Page } from "./tickets";
+import type { Page } from "./tickets";
 import { statuses } from "./tickets";
 
 export function Badge({ value }: { value: string }) {
@@ -50,7 +50,6 @@ export function Pagination({
         </nav>
     );
 }
-// Paginated/searchable lookups avoid silently truncating clients or employees.
 export function Lookup({
     api,
     path,
@@ -64,73 +63,14 @@ export function Lookup({
     value: string;
     onChange: (id: string) => void;
 }) {
-    const [page, setPage] = useState(1),
-        [query, setQuery] = useState(""),
-        [result, setResult] = useState<Page<Named> | null>(null);
-    const [error, setError] = useState<unknown>(null);
-    useEffect(() => {
-        const controller = new AbortController();
-        setResult(null);
-        setError(null);
-        if (!path) return () => controller.abort();
-        const timer = setTimeout(() => {
-            const separator = path.includes("?") ? "&" : "?";
-            const search = path.startsWith("/assignees")
-                ? ""
-                : `&q=${encodeURIComponent(query.trim())}`;
-            api<Page<Named>>(
-                `${path}${separator}page=${page}&per_page=25${query.trim() ? search : ""}`,
-                { signal: controller.signal },
-            )
-                .then(setResult)
-                .catch((e) => {
-                    if (!controller.signal.aborted) setError(e);
-                });
-        }, 200);
-        return () => {
-            clearTimeout(timer);
-            controller.abort();
-        };
-    }, [api, path, query, page]);
     return (
-        <fieldset className="lookup">
-            <legend>{label}</legend>
-            {!path.startsWith("/assignees") && (
-                <input
-                    aria-label={`Search ${label.toLowerCase()}`}
-                    placeholder="Search by name"
-                    value={query}
-                    onChange={(e) => {
-                        setQuery(e.target.value);
-                        setPage(1);
-                    }}
-                />
-            )}
-            <select
-                aria-label={label}
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-            >
-                <option value="">Select {label.toLowerCase()}</option>
-                {value && !result?.data.some((x) => x.id === value) && (
-                    <option value={value}>Selected #{value}</option>
-                )}
-                {result?.data.map((x) => (
-                    <option key={x.id} value={x.id}>
-                        {x.name}
-                    </option>
-                ))}
-            </select>
-            {!path ? (
-                <small>Select a client first.</small>
-            ) : (
-                !result &&
-                !error && <small role="status">Loading options…</small>
-            )}
-            <ErrorNotice error={error} />
-            {result && result.meta.last_page > 1 && (
-                <Pagination meta={result.meta} onPage={setPage} />
-            )}
-        </fieldset>
+        <RemoteSelect
+            key={path}
+            api={api}
+            path={path}
+            label={label}
+            value={value}
+            change={onChange}
+        />
     );
 }

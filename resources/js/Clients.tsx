@@ -1,3 +1,4 @@
+import { Select } from "./SearchableSelect";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Api } from "./api";
@@ -157,33 +158,33 @@ export function Clients({
                         </label>
                         <label>
                             Client type
-                            <select
+                            <Select
                                 aria-label="Filter client type"
                                 value={type}
-                                onChange={(e) => {
-                                    setType(e.target.value);
+                                onChange={(value) => {
+                                    setType(value);
                                     setPage(1);
                                 }}
                             >
                                 <option value="">All types</option>
                                 <option value="business">Business</option>
                                 <option value="individual">Individual</option>
-                            </select>
+                            </Select>
                         </label>
                         <label>
                             Status
-                            <select
+                            <Select
                                 aria-label="Filter client status"
                                 value={status}
-                                onChange={(e) => {
-                                    setStatus(e.target.value);
+                                onChange={(value) => {
+                                    setStatus(value);
                                     setPage(1);
                                 }}
                             >
                                 <option value="1">Active</option>
                                 <option value="0">Inactive</option>
                                 <option value="">All clients</option>
-                            </select>
+                            </Select>
                         </label>
                         <button
                             onClick={() => {
@@ -424,17 +425,18 @@ function ClientDetails({
                 <h2>Contacts</h2>
                 <label>
                     Contact status
-                    <select
+                    <Select
+                        aria-label="Contact status"
                         value={filter}
-                        onChange={(e) => {
-                            setFilter(e.target.value);
+                        onChange={(value) => {
+                            setFilter(value);
                             setPage(1);
                         }}
                     >
                         <option value="">All contacts</option>
                         <option value="1">Active</option>
                         <option value="0">Inactive</option>
-                    </select>
+                    </Select>
                 </label>
                 <p className="muted">Contacts do not have login accounts.</p>
                 <ErrorNotice error={error} />
@@ -703,16 +705,14 @@ function NewClient({
                         <label htmlFor="client-client_type">
                             Client type *
                         </label>
-                        <select
+                        <Select
                             id="client-client_type"
                             value={values.client_type}
-                            onChange={(e) =>
-                                update("client_type", e.target.value)
-                            }
+                            onChange={(value) => update("client_type", value)}
                         >
                             <option value="business">Business</option>
                             <option value="individual">Individual</option>
-                        </select>
+                        </Select>
                         {field(
                             "name",
                             values.client_type === "business"
