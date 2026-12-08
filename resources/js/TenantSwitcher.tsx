@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { Api } from "./api";
 import { ErrorNotice } from "./ui";
 import { Modal } from "./management";
@@ -28,22 +28,47 @@ function Picker({
     selectedName?: string;
     disabled: boolean;
 }) {
+    const id = useId();
     const [q, setQ] = useState(""),
         [page, setPage] = useState(1),
         [retry, setRetry] = useState(0);
+    const [open, setOpen] = useState(false),
+        [active, setActive] = useState(0);
+    const [names, setNames] = useState<Record<string, string>>({});
     const [result, setResult] = useState<Result | null>(null),
         [error, setError] = useState<unknown>(null);
+    const display = (item: Item) =>
+        item.name +
+        (item.role ? " — " + item.role : "") +
+        (item.active === false ? " (inactive)" : "");
+    const emptyLabel = empty || "Home tenant";
+    const selectedLabel = value
+        ? names[value] || selectedName || "Current tenant"
+        : emptyLabel;
     useEffect(() => {
         const controller = new AbortController();
         setResult(null);
         setError(null);
+        setActive(0);
         const timer = setTimeout(() => {
             api<Result>(
-                `${path}${path.includes("?") ? "&" : "?"}per_page=50&page=${page}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ""}`,
+                path +
+                    (path.includes("?") ? "&" : "?") +
+                    "per_page=50&page=" +
+                    page +
+                    (q.trim() ? "&q=" + encodeURIComponent(q.trim()) : ""),
                 { signal: controller.signal },
             )
                 .then((r) => {
-                    if (!controller.signal.aborted) setResult(r);
+                    if (!controller.signal.aborted) {
+                        setResult(r);
+                        setNames((old) => ({
+                            ...old,
+                            ...Object.fromEntries(
+                                r.data.map((item) => [item.id, display(item)]),
+                            ),
+                        }));
+                    }
                 })
                 .catch((e) => {
                     if (!controller.signal.aborted) setError(e);
@@ -54,70 +79,161 @@ function Picker({
             clearTimeout(timer);
         };
     }, [api, path, q, page, retry]);
+    const options = [{ id: "", name: emptyLabel }, ...(result?.data || [])];
+    const choose = (item: Item) => {
+        change(item.id);
+        setOpen(false);
+        setQ("");
+        setPage(1);
+    };
+    const show = () => {
+        setOpen(true);
+        setQ("");
+        setPage(1);
+        setActive(0);
+    };
+    useEffect(() => {
+        if (open)
+            document
+                .getElementById(id + "-option-" + active)
+                ?.scrollIntoView({ block: "nearest" });
+    }, [active, open, id]);
     return (
-        <fieldset disabled={disabled}>
-            <legend>{label}</legend>
-            <input
-                type="search"
-                aria-label={`Find ${label.toLowerCase()}`}
-                placeholder="Search by name"
-                value={q}
-                onChange={(e) => {
-                    setQ(e.target.value);
+        <fieldset
+            disabled={disabled}
+            className="view-picker"
+            onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setOpen(false);
+                    setQ("");
                     setPage(1);
-                }}
-            />
-            <select
-                aria-label={label}
-                value={value}
-                disabled={!result}
-                onChange={(e) => change(e.target.value)}
-            >
-                <option value="">{empty || "Home tenant"}</option>
-                {value && !result?.data.some((t) => t.id === value) && (
-                    <option value={value}>
-                        {selectedName || "Current tenant"}
-                    </option>
-                )}
-                {result?.data.map((t) => (
-                    <option key={t.id} value={t.id}>
-                        {t.name}
-                        {t.role ? ` — ${t.role}` : ""}
-                        {t.active === false ? " (inactive)" : ""}
-                    </option>
-                ))}
-            </select>
-            {!result && !error && <p role="status">Loading…</p>}
-            {result && result.meta.last_page > 1 && (
-                <div className="tenant-pages">
-                    <button
-                        type="button"
-                        disabled={page <= 1}
-                        onClick={() => setPage((p) => p - 1)}
+                }
+            }}
+        >
+            <label htmlFor={id}>{label}</label>
+            <div className="view-picker-input">
+                <input
+                    id={id}
+                    role="combobox"
+                    type="text"
+                    autoComplete="off"
+                    aria-autocomplete="list"
+                    aria-expanded={open}
+                    aria-controls={id + "-list"}
+                    aria-activedescendant={
+                        open ? id + "-option-" + active : undefined
+                    }
+                    placeholder={open ? "Search by name" : selectedLabel}
+                    value={open ? q : selectedLabel}
+                    onClick={() => {
+                        if (!open) show();
+                    }}
+                    onChange={(e) => {
+                        setQ(e.target.value);
+                        setOpen(true);
+                        setPage(1);
+                        setResult(null);
+                        setActive(0);
+                    }}
+                    onKeyDown={(e) => {
+                        if (e.key === "Escape" && open) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setOpen(false);
+                            setQ("");
+                            setPage(1);
+                        } else if (
+                            e.key === "ArrowDown" ||
+                            e.key === "ArrowUp"
+                        ) {
+                            e.preventDefault();
+                            if (!open) show();
+                            else
+                                setActive((n) =>
+                                    Math.max(
+                                        0,
+                                        Math.min(
+                                            options.length - 1,
+                                            n +
+                                                (e.key === "ArrowDown"
+                                                    ? 1
+                                                    : -1),
+                                        ),
+                                    ),
+                                );
+                        } else if (e.key === "Enter") {
+                            e.preventDefault();
+                            if (open && options[active])
+                                choose(options[active]);
+                            else show();
+                        }
+                    }}
+                />
+                <span aria-hidden="true">▾</span>
+            </div>
+            {open && (
+                <div className="view-picker-popup">
+                    <ul
+                        id={id + "-list"}
+                        role="listbox"
+                        aria-label={label + " options"}
+                        className="view-picker-options"
                     >
-                        Previous {label.toLowerCase()} page
-                    </button>
-                    <span>
-                        {page} / {result.meta.last_page}
-                    </span>
-                    <button
-                        type="button"
-                        disabled={page >= result.meta.last_page}
-                        onClick={() => setPage((p) => p + 1)}
-                    >
-                        Next {label.toLowerCase()} page
-                    </button>
+                        {options.map((item, i) => (
+                            <li
+                                id={id + "-option-" + i}
+                                key={item.id}
+                                role="option"
+                                aria-selected={item.id === value}
+                                className={i === active ? "option-active" : ""}
+                                onMouseDown={(e) => e.preventDefault()}
+                                onMouseMove={() => setActive(i)}
+                                onClick={() => choose(item)}
+                            >
+                                {display(item)}
+                            </li>
+                        ))}
+                    </ul>
+                    {!result && !error && <p role="status">Loading…</p>}
+                    {result && !result.data.length && (
+                        <p role="status">No matching {label.toLowerCase()}s.</p>
+                    )}
+                    {result && result.meta.last_page > 1 && (
+                        <div className="tenant-pages">
+                            <button
+                                type="button"
+                                disabled={page <= 1}
+                                onClick={() => setPage((n) => n - 1)}
+                            >
+                                Previous {label.toLowerCase()} page
+                            </button>
+                            <span>
+                                {page} / {result.meta.last_page}
+                            </span>
+                            <button
+                                type="button"
+                                disabled={page >= result.meta.last_page}
+                                onClick={() => setPage((n) => n + 1)}
+                            >
+                                Next {label.toLowerCase()} page
+                            </button>
+                        </div>
+                    )}
+                    <ErrorNotice error={error} />
+                    {Boolean(error) && (
+                        <button
+                            type="button"
+                            onClick={() => setRetry((n) => n + 1)}
+                        >
+                            Retry {label.toLowerCase()} list
+                        </button>
+                    )}
                 </div>
-            )}
-            <ErrorNotice error={error} />
-            {Boolean(error) && (
-                <button type="button" onClick={() => setRetry((n) => n + 1)}>
-                    Retry {label.toLowerCase()} list
-                </button>
             )}
         </fieldset>
     );
 }
+
 export function TenantSwitcher({
     api,
     busy,
@@ -136,6 +252,7 @@ export function TenantSwitcher({
     const [open, setOpen] = useState(false),
         [draftTenant, setTenant] = useState(tenant),
         [draftUser, setUser] = useState(user);
+    const [currentTenantName, setCurrentTenantName] = useState("");
     const [home, setHome] = useState(""),
         [error, setError] = useState<unknown>(null),
         [retry, setRetry] = useState(0);
@@ -148,6 +265,7 @@ export function TenantSwitcher({
             .then((r) => {
                 if (!controller.signal.aborted) {
                     setHome(r.home_tenant_id || "");
+                    setCurrentTenantName(r.selected?.name || "");
                 }
             })
             .catch((e) => {
@@ -201,6 +319,11 @@ export function TenantSwitcher({
                             api={api}
                             path="/platform/tenants"
                             label="Tenant"
+                            selectedName={
+                                draftTenant === tenant
+                                    ? currentTenantName
+                                    : undefined
+                            }
                             value={draftTenant}
                             disabled={busy}
                             change={(id) => {
