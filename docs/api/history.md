@@ -14,6 +14,13 @@ Activity exposes the existing database-triggered `created`/`updated` events with
 
 List soft-deleted tickets.
 
+Optional `client_id` filters before pagination to one existing client in the current
+tenant. It must be a positive bigint ID; malformed IDs return 422 and missing,
+deleted, or other-tenant clients return 404. Inactive clients remain supported.
+Omit the filter for the existing tenant-wide API collection. Authorization is
+unchanged (403 for technicians). Example: `/deleted-tickets?client_id=42&page=1`.
+In the UI, open Clients, select a client, then choose **View deleted tickets**.
+
 Success: **200**. Paginated collection; page size 25, maximum 100.
 
 Response example:

@@ -11,9 +11,14 @@ class HistoryController extends EndpointController
     public function deleted(Request $request)
     {
         $this->authorize($request, 'tickets.restore');
-        $this->input($request, ['page' => ['sometimes', 'integer'], 'per_page' => ['sometimes', 'integer']]);
+        $data = $this->input($request, ['page' => ['sometimes', 'integer'], 'per_page' => ['sometimes', 'integer'], 'client_id' => ['sometimes', 'integer', 'min:1', 'max:9223372036854775807']]);
+        $query = $this->table($request, 'tickets')->whereNotNull('deleted_at');
+        if (isset($data['client_id'])) {
+            $this->record($request, 'clients', (string) $data['client_id']);
+            $query->where('client_id', $data['client_id']);
+        }
 
-        return $this->collection($request, $this->table($request, 'tickets')->whereNotNull('deleted_at')->orderByDesc('deleted_at')->orderByDesc('id'), self::FIELDS);
+        return $this->collection($request, $query->orderByDesc('deleted_at')->orderByDesc('id'), self::FIELDS);
     }
 
     public function showDeleted(Request $request, string $ticket)

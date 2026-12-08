@@ -343,16 +343,11 @@ function Workspace({
     const [drafts, setDrafts] = useState<Record<string, string>>({});
     const previousQuery = useRef("");
     const area = params.get("area") || "tickets";
-    const deletedView =
-        params.get("ticket_view") === "deleted" &&
-        capabilities.includes("tickets.restore");
     const [newTicketClient, setNewTicketClient] = useState("");
     useEffect(() => {
         if (area !== "tickets")
             document.getElementById(`${area}-content`)?.focus();
-        else if (deletedView)
-            document.getElementById("deleted-tickets-content")?.focus();
-    }, [area, deletedView]);
+    }, [area]);
     const selected = params.get("ticket"),
         layout = (params.get("layout") || "table") as Layout;
     const query = ticketQuery(params),
@@ -515,9 +510,7 @@ function Workspace({
                 className="skip-link"
                 href={
                     area === "tickets"
-                        ? deletedView
-                            ? "#deleted-tickets-content"
-                            : "#workspace-content"
+                        ? "#workspace-content"
                         : `#${area}-content`
                 }
             >
@@ -620,6 +613,21 @@ function Workspace({
                     <Clients
                         api={api}
                         active={area === "clients"}
+                        deletedTickets={
+                            capabilities.includes("tickets.restore")
+                                ? (clientId) => (
+                                      <DeletedTickets
+                                          key={clientId}
+                                          clientId={clientId}
+                                          api={api}
+                                          capabilities={capabilities}
+                                          people={people}
+                                          userId={user.id}
+                                          changed={refresh}
+                                      />
+                                  )
+                                : undefined
+                        }
                         canCreate={capabilities.includes("clients.write")}
                         canLifecycle={capabilities.includes(
                             "clients.lifecycle",
@@ -631,7 +639,6 @@ function Workspace({
                             update({
                                 area: null,
                                 ticket: null,
-                                ticket_view: null,
                             });
                         }}
                     />
@@ -647,45 +654,14 @@ function Workspace({
                                 onClick={() => {
                                     setNewTicketClient("");
                                     setNewTicket(true);
-                                    update({ ticket: null, ticket_view: null });
+                                    update({ ticket: null });
                                 }}
                             >
                                 ＋ New ticket
                             </button>
                         )}
                     </header>
-                    {capabilities.includes("tickets.restore") && (
-                        <div className="tabs" aria-label="Ticket views">
-                            <button
-                                aria-pressed={!deletedView}
-                                onClick={() => update({ ticket_view: null })}
-                            >
-                                Live tickets
-                            </button>
-                            <button
-                                aria-pressed={deletedView}
-                                onClick={() => {
-                                    setNewTicket(false);
-                                    update({
-                                        ticket_view: "deleted",
-                                        ticket: null,
-                                    });
-                                }}
-                            >
-                                Deleted
-                            </button>
-                        </div>
-                    )}
-                    {deletedView && (
-                        <DeletedTickets
-                            api={api}
-                            capabilities={capabilities}
-                            people={people}
-                            userId={user.id}
-                            changed={refresh}
-                        />
-                    )}
-                    <div hidden={deletedView}>
+                    <div>
                         <div className="workspace-toolbar">
                             <div className="tabs" aria-label="Ticket scope">
                                 {[

@@ -10,6 +10,29 @@ class HistoryPostgresTest extends ApiPostgresTest
 {
     use TicketFixture;
 
+    public function test_deleted_ticket_filter_is_client_scoped_and_supports_inactive_clients(): void
+    {
+        $first = $this->ticketFixture();
+        $second = $this->ticketFixture();
+        DB::table('tickets')->whereIn('id', [$first->id, $second->id])->update(['deleted_at' => now()]);
+        DB::table('clients')->where('id', $first->client_id)->update(['active' => false]);
+        $this->getJson($this->url('deleted-tickets?client_id='.$first->client_id.'&per_page=1'), $this->headers)
+            ->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', (string) $first->id);
+        $this->getJson($this->url('deleted-tickets?client_id='.$second->client_id), $this->headers)
+            ->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', (string) $second->id);
+        $this->getJson($this->url('deleted-tickets?client_id=9223372036854775807'), $this->headers)->assertNotFound();
+        $this->getJson($this->url('deleted-tickets?client_id=0'), $this->headers)->assertUnprocessable();
+        DB::selectOne("SELECT set_config('app.tenant_id', ?, true)", [$this->pair['b']['tenant_id']]);
+        $otherClient = DB::table('clients')->insertGetId(['tenant_id' => $this->pair['b']['tenant_id'], 'name' => 'Other tenant client', 'client_type' => 'business']);
+        $this->getJson($this->url('deleted-tickets?client_id='.$otherClient), $this->headers)->assertNotFound();
+        DB::selectOne("SELECT set_config('app.tenant_id', ?, true)", [$this->pair['a']['tenant_id']]);
+        DB::table('tickets')->where('id', $first->id)->update(['deleted_at' => null]);
+        $this->getJson($this->url('deleted-tickets?client_id='.$first->client_id), $this->headers)
+            ->assertOk()->assertJsonPath('meta.total', 0);
+        $this->role('technician');
+        $this->getJson($this->url('deleted-tickets?client_id='.$second->client_id), $this->headers)->assertForbidden();
+    }
+
     public function test_delete_restore_preserve_status_assignment_comments_and_audited_snapshots(): void
     {
         $ticket = $this->ticketFixture();

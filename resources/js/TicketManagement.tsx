@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Api } from "./api";
 import {
     RecordForm,
@@ -302,12 +302,14 @@ function Revisions({
 }
 
 export function DeletedTickets({
+    clientId,
     api,
     capabilities,
     people,
     userId,
     changed,
 }: {
+    clientId: string;
     api: Api;
     capabilities: string[];
     people: Record<string, Named>;
@@ -319,9 +321,12 @@ export function DeletedTickets({
         [selected, setSelected] = useState<string | null>(null);
     const { result, error } = useCollection<Ticket & { deleted_at: string }>(
         api,
-        `/deleted-tickets?page=${page}`,
+        `/deleted-tickets?client_id=${encodeURIComponent(clientId)}&page=${page}`,
         revision,
     );
+    useEffect(() => {
+        document.getElementById("deleted-tickets-content")?.focus();
+    }, []);
     return (
         <section
             id="deleted-tickets-content"
