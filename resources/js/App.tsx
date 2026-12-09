@@ -23,6 +23,8 @@ import {
     readSession,
     saveSession,
     readOwnerTenant,
+    readOwnerUser,
+    saveOwnerUser,
     saveOwnerTenant,
 } from "./session";
 import { PasswordRecovery, readRecoveryLink } from "./PasswordRecovery";
@@ -34,9 +36,11 @@ type Session = {
     user: User;
     capabilities: string[];
     expiresAt?: string;
+    owner?: boolean;
 };
 export default function App() {
     const [selectedTenant, setSelectedTenant] = useState(readOwnerTenant);
+    const [selectedUser, setSelectedUser] = useState(readOwnerUser);
     const [switching, setSwitching] = useState(false);
     const switchRequest = useRef<AbortController | null>(null);
     const [session, setSession] = useState<Session | null>(null),
@@ -61,14 +65,25 @@ export default function App() {
         switchRequest.current?.abort();
         setSwitching(false);
         setSelectedTenant("");
+        setSelectedUser("");
         clearSession();
         setCached(null);
         setSession(null);
         setAuthMessage("Your session ended. Please sign in again.");
     }, []);
     const api = useMemo(
-        () => createApi(session?.token || "", expire, selectedTenant),
-        [session?.token, expire, selectedTenant],
+        () =>
+            createApi(
+                session?.token || "",
+                expire,
+                selectedTenant,
+                selectedUser,
+            ),
+        [session?.token, expire, selectedTenant, selectedUser],
+    );
+    const ownerApi = useMemo(
+        () => createApi(session?.token || "", expire),
+        [session?.token, expire],
     );
     const [logoutError, setLogoutError] = useState<unknown>(null),
         [loggingOut, setLoggingOut] = useState(false);
@@ -79,10 +94,17 @@ export default function App() {
             return;
         }
         const controller = new AbortController();
-        const restoreApi = createApi(cached.token, () => {}, selectedTenant);
+        const restoreApi = createApi(
+            cached.token,
+            () => {},
+            selectedTenant,
+            selectedUser,
+        );
         setRestoreError(null);
         void Promise.all([
-            restoreApi<{ user: User }>("/me", { signal: controller.signal }),
+            restoreApi<{ user: User; platform_owner?: boolean }>("/me", {
+                signal: controller.signal,
+            }),
             restoreApi<{ data: string[] }>("/capabilities", {
                 signal: controller.signal,
             }),
@@ -96,6 +118,7 @@ export default function App() {
                 setSession({
                     ...cached,
                     user: me.user,
+                    owner: me.platform_owner,
                     capabilities: permissions.data,
                 });
                 setCached(null);
@@ -106,20 +129,22 @@ export default function App() {
                 else setRestoreError(error);
             });
         return () => controller.abort();
-    }, [cached, attempt, expire, recovering, selectedTenant]);
-    async function changeTenant(id: string) {
+    }, [cached, attempt, expire, recovering, selectedTenant, selectedUser]);
+    async function changeTenant(id: string, userId: string) {
         if (!session || switching) return;
         const controller = new AbortController();
         switchRequest.current = controller;
         setSwitching(true);
         try {
-            await api("/platform/tenant-access", {
+            await ownerApi("/platform/tenant-access", {
                 ...json({ tenant_id: id }),
                 signal: controller.signal,
             });
-            const nextApi = createApi(session.token, expire, id);
+            const nextApi = createApi(session.token, expire, id, userId);
             const [me, permissions] = await Promise.all([
-                nextApi<{ user: User }>("/me", { signal: controller.signal }),
+                nextApi<{ user: User; platform_owner?: boolean }>("/me", {
+                    signal: controller.signal,
+                }),
                 nextApi<{ data: string[] }>("/capabilities", {
                     signal: controller.signal,
                 }),
@@ -127,12 +152,20 @@ export default function App() {
             if (controller.signal.aborted) return;
             window.history.replaceState({}, "", window.location.pathname);
             saveOwnerTenant(id);
+            saveOwnerUser(userId);
+            setSelectedUser(userId);
             setSelectedTenant(id);
+            requestAnimationFrame(() =>
+                document
+                    .querySelector<HTMLButtonElement>("[data-view-switch]")
+                    ?.focus(),
+            );
             setSession((current) =>
                 current
                     ? {
                           ...current,
                           user: me.user,
+                          owner: me.platform_owner,
                           capabilities: permissions.data,
                       }
                     : null,
@@ -175,6 +208,7 @@ export default function App() {
                 completed={(message) => {
                     clearSession();
                     setSelectedTenant("");
+                    setSelectedUser("");
                     setCached(null);
                     setSession(null);
                     setRecovering(false);
@@ -198,7 +232,9 @@ export default function App() {
                                 <button
                                     onClick={() => {
                                         saveOwnerTenant("");
+                                        saveOwnerUser("");
                                         setSelectedTenant("");
+                                        setSelectedUser("");
                                     }}
                                 >
                                     Return to home tenant
@@ -221,6 +257,7 @@ export default function App() {
                 message={authMessage}
                 onLogin={(next) => {
                     setSelectedTenant("");
+                    setSelectedUser("");
                     setStorageNotice(
                         saveSession(next.token, next.expiresAt)
                             ? ""
@@ -240,12 +277,16 @@ export default function App() {
                 </p>
             )}
             <Workspace
-                key={selectedTenant || "home"}
+                key={`${selectedTenant || "home"}:${selectedUser}`}
                 switching={switching}
                 tenantSwitcher={
+                    session.owner ||
                     session.capabilities.includes("platform.tenants.switch") ? (
                         <TenantSwitcher
-                            api={api}
+                            api={ownerApi}
+                            tenant={selectedTenant}
+                            user={selectedUser}
+                            userName={session.user.name}
                             busy={switching}
                             change={changeTenant}
                         />
@@ -257,7 +298,7 @@ export default function App() {
                 loggingOut={loggingOut}
                 accountChanged={() => {
                     void Promise.all([
-                        api<{ user: User }>("/me"),
+                        api<{ user: User; platform_owner?: boolean }>("/me"),
                         api<{ data: string[] }>("/capabilities"),
                     ])
                         .then(([me, permissions]) =>
@@ -266,6 +307,7 @@ export default function App() {
                                     ? {
                                           ...current,
                                           user: me.user,
+                                          owner: me.platform_owner,
                                           capabilities: permissions.data,
                                       }
                                     : current,
@@ -280,6 +322,7 @@ export default function App() {
                         await api("/logout", { method: "POST" });
                         clearSession();
                         setSelectedTenant("");
+                        setSelectedUser("");
                         setSession(null);
                         setAuthMessage("Signed out.");
                     } catch (e) {
@@ -606,7 +649,6 @@ function Workspace({
                     <span className="brand-mark">C</span>
                     <span>CaseLantern</span>
                 </div>
-                {tenantSwitcher}
                 <nav aria-label="Main">
                     <button
                         className={area === "tickets" ? "nav-active" : ""}
@@ -660,8 +702,7 @@ function Workspace({
                     )}
                 </nav>
                 <div className="sidebar-bottom">
-                    <strong>{user.name}</strong>
-                    <span className="role">{user.role}</span>
+                    {tenantSwitcher}
                     <button disabled={loggingOut} onClick={logout}>
                         Sign out
                     </button>

@@ -221,6 +221,17 @@
               "pattern": "^[1-9][0-9]{0,18}$"
             },
             "example": "2"
+          },
+          {
+            "name": "X-CaseLantern-User",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only. Act with this active employee identity and permissions in the selected tenant (or home tenant if X-CaseLantern-Tenant is omitted). The original home bearer is revalidated on every request. Omit this header for owner controls. Hidden owner records and cross-tenant, inactive or deleted employees return 404; invalid IDs return 422.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "42"
           }
         ]
       }
@@ -610,6 +621,17 @@
               "pattern": "^[1-9][0-9]{0,18}$"
             },
             "example": "2"
+          },
+          {
+            "name": "X-CaseLantern-User",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only. Act with this active employee identity and permissions in the selected tenant (or home tenant if X-CaseLantern-Tenant is omitted). The original home bearer is revalidated on every request. Omit this header for owner controls. Hidden owner records and cross-tenant, inactive or deleted employees return 404; invalid IDs return 422.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "42"
           }
         ]
       },
@@ -653,6 +675,17 @@
               "pattern": "^[1-9][0-9]{0,18}$"
             },
             "example": "2"
+          },
+          {
+            "name": "X-CaseLantern-User",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only. Act with this active employee identity and permissions in the selected tenant (or home tenant if X-CaseLantern-Tenant is omitted). The original home bearer is revalidated on every request. Omit this header for owner controls. Hidden owner records and cross-tenant, inactive or deleted employees return 404; invalid IDs return 422.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "42"
           }
         ],
         "responses": {
@@ -820,8 +853,163 @@
               "pattern": "^[1-9][0-9]{0,18}$"
             },
             "example": "2"
+          },
+          {
+            "name": "X-CaseLantern-User",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only. Act with this active employee identity and permissions in the selected tenant (or home tenant if X-CaseLantern-Tenant is omitted). The original home bearer is revalidated on every request. Omit this header for owner controls. Hidden owner records and cross-tenant, inactive or deleted employees return 404; invalid IDs return 422.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "42"
           }
         ]
+      }
+    },
+    "/platform/users": {
+      "get": {
+        "summary": "List selectable active employees in a tenant (owner view only)",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "description": "Positive bigint, maximum 9223372036854775807"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "X-CaseLantern-User",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only. Act with this active employee identity and permissions in the selected tenant (or home tenant if X-CaseLantern-Tenant is omitted). The original home bearer is revalidated on every request. Omit this header for owner controls. Hidden owner records and cross-tenant, inactive or deleted employees return 404; invalid IDs return 422.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "42"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active employees only; excludes platform owner and internal attribution identities; no-store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "role"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "administrator",
+                              "manager",
+                              "technician"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "current_page": {
+                          "type": "integer"
+                        },
+                        "last_page": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "per_page": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "42",
+                      "name": "Jordan Parker",
+                      "role": "technician"
+                    }
+                  ],
+                  "meta": {
+                    "current_page": 1,
+                    "last_page": 1,
+                    "total": 1,
+                    "per_page": 25
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid home bearer"
+          },
+          "403": {
+            "description": "Not in owner view"
+          },
+          "404": {
+            "description": "Unknown tenant"
+          },
+          "422": {
+            "description": "Invalid or unsupported query"
+          }
+        }
       }
     }
   },

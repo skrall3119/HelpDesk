@@ -13,6 +13,7 @@ export function createApi(
     token: string,
     expired: () => void = () => {},
     tenantId = "",
+    userId = "",
 ) {
     return async function api<T>(
         path: string,
@@ -26,6 +27,7 @@ export function createApi(
                 ...(init.body ? { "Content-Type": "application/json" } : {}),
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),
                 ...(tenantId ? { "X-CaseLantern-Tenant": tenantId } : {}),
+                ...(userId ? { "X-CaseLantern-User": userId } : {}),
                 ...init.headers,
             },
         });

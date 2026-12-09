@@ -7,3 +7,5 @@ Route::get('platform/tenant-setup', [PlatformTenantsController::class, 'configur
 Route::get('platform/tenants', [PlatformTenantsController::class, 'index']);
 Route::post('platform/tenant-access', [PlatformTenantsController::class, 'access']);
 Route::post('platform/tenants', [PlatformTenantsController::class, 'store'])->middleware('throttle:platform-provisioning');
+
+Route::get('platform/users', [PlatformTenantsController::class, 'users']);

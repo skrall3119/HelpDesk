@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Auth\BearerTokens;
+use App\Auth\PlatformOwner;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,7 +40,7 @@ class AuthenticationController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['user' => $this->userData($request->user('api'))]);
+        return response()->json(['user' => $this->userData($request->user('api')), 'platform_owner' => PlatformOwner::allows($request->attributes->get('platform_identity') ?? $request->user('api'))]);
     }
 
     public function logout(Request $request): Response

@@ -30,6 +30,25 @@ class PlatformTenantsController extends EndpointController
         return response()->json($body);
     }
 
+    public function users(Request $request, OwnerAccess $access)
+    {
+        $this->owner($request);
+        $data = $this->input($request, ['tenant_id' => ['required', 'integer', 'min:1', 'max:9223372036854775807'], 'page' => ['sometimes', 'integer'], 'per_page' => ['sometimes', 'integer'], 'q' => ['sometimes', 'string', 'max:255']]);
+        $target = $access->target((string) $data['tenant_id']);
+        $previous = (string) $request->attributes->get('tenant_id');
+        try {
+            DB::selectOne("SELECT set_config('app.tenant_id', ?, true)", [(string) $target->id]);
+            $query = DB::table('users')->where('tenant_id', $target->id)->whereNull('platform_owner_id')->where('id', '<>', config('platform.owner_user_id'))->where('active', true)->whereNull('deleted_at');
+            if (isset($data['q'])) {
+                $query->whereRaw('strpos(lower(name), lower(?)) > 0', [$data['q']]);
+            }
+
+            return $this->collection($request, $query->orderBy('name')->orderBy('id'), ['id', 'name', 'role']);
+        } finally {
+            DB::selectOne("SELECT set_config('app.tenant_id', ?, true)", [$previous]);
+        }
+    }
+
     public function access(Request $request, OwnerAccess $access)
     {
         $this->owner($request);

@@ -73,3 +73,5 @@ eight characters. Eventual reset/setup links will expire after one/24 hours,
 respectively; no such token or email feature is implemented by this task.
 
 Configured platform owners may use X-CaseLantern-Tenant on authenticated endpoints after preparing access. Ordinary users cannot override tenant context. See [platform tenant access](api/platform-tenants.md); OpenAPI operations document this header.
+
+Optional owner-only X-CaseLantern-User selects an active employee and applies their permissions server-side. /me now includes platform_owner for switching controls. See [user view](api/platform-tenants.md#owner-user-view).

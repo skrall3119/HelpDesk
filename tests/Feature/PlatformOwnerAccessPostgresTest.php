@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Tests\Support\ApiPostgresTest;
 
 class PlatformOwnerAccessPostgresTest extends ApiPostgresTest
@@ -54,6 +55,45 @@ class PlatformOwnerAccessPostgresTest extends ApiPostgresTest
         $this->getJson($this->url('me'), $this->headers)->assertUnauthorized();
     }
 
+    public function test_user_view_applies_real_permissions_and_keeps_owner_controls_separate(): void
+    {
+        $this->prepare();
+        DB::table('users')->where('id', $this->pair['b']['user_id'])->update(['role' => 'technician']);
+        $view = [...$this->selected(), 'X-CaseLantern-User' => $this->pair['b']['user_id']];
+        $this->getJson($this->url('me'), $view)->assertOk()->assertJsonPath('user.id', $this->pair['b']['user_id'])->assertJsonPath('user.role', 'technician')->assertJsonPath('platform_owner', true);
+        $caps = $this->getJson($this->url('capabilities'), $view)->assertOk()->json('data');
+        $this->assertNotContains('users.manage', $caps);
+        $this->assertNotContains('platform.tenants.switch', $caps);
+        $this->getJson($this->url('admin/users'), $view)->assertForbidden();
+        $this->getJson($this->url('platform/tenants'), $view)->assertForbidden();
+        $this->getJson($this->url('platform/users?tenant_id='.$this->pair['b']['tenant_id']), $view)->assertForbidden();
+        $this->getJson($this->url('platform/users?tenant_id='.$this->pair['b']['tenant_id']), $this->headers)->assertOk()->assertJsonPath('data.0.id', $this->pair['b']['user_id']);
+        $this->getJson($this->url('capabilities'), $this->selected())->assertJsonFragment(['users.manage']);
+        $this->getJson($this->url('me'), [...$view, 'X-CaseLantern-User' => $this->pair['a']['user_id']])->assertNotFound();
+        $this->getJson($this->url('me'), [...$view, 'X-CaseLantern-User' => '9223372036854775808'])->assertUnprocessable();
+        $this->getJson($this->url('me'), $view)->assertOk();
+        DB::table('users')->where('id', $this->pair['b']['user_id'])->update(['active' => false]);
+        $this->getJson($this->url('me'), $view)->assertNotFound();
+        $this->getJson($this->url('me'), $this->headers)->assertOk();
+    }
+
+    public function test_user_view_writes_use_selected_identity_and_logout_revokes_original_session(): void
+    {
+        $this->prepare();
+        $view = [...$this->selected(), 'X-CaseLantern-User' => $this->pair['b']['user_id']];
+        Log::spy();
+        $client = $this->postJson($this->url('clients'), ['name' => 'User view client', 'client_type' => 'business', 'primary_contact' => ['name' => 'Contact', 'email' => 'contact@example.test']], $view)->assertCreated()->json('data');
+        $contact = DB::table('contacts')->where('client_id', $client['id'])->value('id');
+        $ticket = $this->postJson($this->url('tickets'), ['client_id' => $client['id'], 'contact_id' => (string) $contact, 'subject' => 'User view ticket', 'description' => 'Synthetic ticket'], $view)->assertCreated()->json('data');
+        $this->assertSame($this->pair['b']['user_id'], $ticket['created_by_user_id']);
+        $this->postJson($this->url('tickets/'.$ticket['id'].'/claim'), [], $view)->assertOk()->assertJsonPath('data.assigned_user_id', $this->pair['b']['user_id']);
+        $this->getJson($this->url('tickets?view=my'), $view)->assertOk()->assertJsonPath('data.0.id', $ticket['id']);
+        Log::shouldHaveReceived('info')->with('Platform owner user-view action.', \Mockery::on(fn ($context) => $context['owner_id'] === $this->pair['a']['user_id'] && $context['effective_user_id'] === $this->pair['b']['user_id']))->atLeast()->once();
+        $this->postJson($this->url('logout'), [], $view)->assertNoContent();
+        $this->getJson($this->url('me'), $view)->assertUnauthorized();
+        $this->getJson($this->url('me'), $this->headers)->assertUnauthorized();
+    }
+
     public function test_local_admin_cannot_discover_or_manage_the_hidden_owner(): void
     {
         $actor = $this->prepare();
@@ -64,6 +104,7 @@ class PlatformOwnerAccessPostgresTest extends ApiPostgresTest
         $this->getJson($this->url('admin/users', 'b'), $local)->assertOk()->assertJsonPath('meta.total', 1);
         $this->getJson($this->url('admin/users/'.$actor, 'b'), $local)->assertNotFound();
         $this->getJson($this->url('me', 'b'), [...$local, 'X-CaseLantern-Tenant' => $this->pair['a']['tenant_id']])->assertForbidden();
+        $this->getJson($this->url('me', 'b'), [...$local, 'X-CaseLantern-User' => $this->pair['b']['user_id']])->assertForbidden();
         $version = DB::table('users')->where('id', $this->pair['b']['user_id'])->value('updated_at');
         $this->postJson($this->url('admin/users/'.$this->pair['b']['user_id'].'/deactivate', 'b'), ['updated_at' => $version], $local)->assertConflict();
     }

@@ -93,11 +93,18 @@ test("refresh revalidates identity and permissions without extending expiry", as
     ]);
     expect(await page.evaluate(() => localStorage.length)).toBe(0);
     state.admin = false;
+    const restoredIdentity = page.waitForResponse(
+        (r) => new URL(r.url()).pathname === "/api/v1/me",
+    );
     await page.reload();
     await expect(
         page.getByRole("heading", { name: "Tickets", exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("Updated name", { exact: true })).toBeVisible();
+    expect((await (await restoredIdentity).json()).user).toMatchObject({
+        name: "Updated name",
+        role: "technician",
+    });
+    await expect(page.locator(".sidebar-bottom")).toHaveText("Sign out");
     await expect(
         page.getByRole("button", { name: "Employees", exact: true }),
     ).toHaveCount(0);
