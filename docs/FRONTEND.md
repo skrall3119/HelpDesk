@@ -40,12 +40,44 @@ height, visible focus, skip navigation, status text alongside color, and error/
 loading announcements. Board columns stack on mobile; the table scrolls within
 its container. UI permission hints do not replace server authorization.
 
-## Boundaries and follow-up work
+## Endpoint UI coverage
 
-This is the first ticket-workspace slice, not the entire V1 frontend. Client/
-contact editing and lifecycle administration, employee/settings screens, recovery/setup, ticket content
-editing, comment editing/revisions/moderation, unassignment and deleted-ticket
-restoration still need UI. They are not represented by dead navigation links.
+The remaining implemented endpoint families have UI workflows. These use the
+existing contracts without API or database changes. Owner selection: Deleted
+views live within Tickets and Employees, rather than a shared Trash section.
+
+| API family | UI |
+| --- | --- |
+| Authentication/current user/capabilities | Sign in/out, current identity, permission-controlled navigation/actions; refresh identity and capabilities after editing the signed-in employee |
+| Clients | Search/filter/paginate, create with primary contact, edit general details/address, deactivate/reactivate |
+| Contacts | Paginated active/inactive/all list, add/edit, explicit primary replacement, deactivate/reactivate |
+| Tickets/assignment/status | Shared Table/Inbox/Board, create, edit content/priority/client/contact, claim/assign/unassign, status/reasons |
+| Comments/revisions | Add/edit, paginated revision history, moderator deletion and Deleted comments tab; author edits plus administrator edit-any permission |
+| History/deleted tickets | Activity timeline, confirmed soft deletion, separate paginated Deleted view, read-only deleted detail/comments/activity, restore |
+| Employees | Administrator directory/search, Active/Inactive/All/Deleted views, creation with initial password, name/email/role editing, activate/deactivate/delete/restore |
+| Organization settings | Administrator display-name read/edit |
+
+Modal forms load a fresh record/version, preserve drafts after failed writes, and
+submit only explicitly changed PATCH fields. A 409 blocks saving until an explicit
+reload/review. Reload retains edited fields and refreshes untouched fields so a
+concurrent unrelated change is not accidentally overwritten. Mutations are never
+automatically retried. Cancel/Escape confirm before discarding dirty edits; browser
+reload warns. Dialogs constrain keyboard focus and return focus to their opener.
+
+Lifecycle actions show a confirmation using the current record and version.
+Primary-contact replacement sends both contact and client versions. The primary
+contact cannot be deactivated before choosing a replacement. Closed-ticket
+unassignment requests a reopening reason. Restored employees remain inactive until
+explicitly activated. Server validation, authorization and last-administrator
+protection remain authoritative; their errors are displayed without losing input.
+
+Deleted tickets expose no live editing, assignment, status or comment mutation
+controls. Deleted comments retain revision access for authorized moderators; the
+API has no comment restoration endpoint. No permanent deletion controls exist.
+
+Recovery/setup/email and password changes remain unavailable because their APIs
+are not implemented. There are no nonfunctional links for these features. Tenant
+provisioning, slug changes and tenant activation remain operational tasks.
 
 ## Client creation views
 
@@ -94,3 +126,8 @@ other than internal comment drafts are local to their current screen.
 Browser tests verify the HTTP boundary against documented fixtures. They do not
 replace integration/UAT against a live tenant and PostgreSQL. Their fixture HTML
 is under `tests/ui`, outside Laravel's public document root.
+
+Management regressions additionally exercise intended-field conflict resolution,
+client/contact lifecycle and primary replacement, employee lifecycle and validation,
+read-only deleted tickets, comment revisions/moderation, settings, unauthorized
+navigation, unsaved input, and mobile modal focus/layout.

@@ -5,6 +5,7 @@ import type { Api } from "./api";
 import { Badge, ErrorNotice, Lookup, Pagination } from "./ui";
 import { number, statuses, time, transitions } from "./tickets";
 import type { Detail, Named, Page, Status } from "./tickets";
+import { CommentActions, TicketActions } from "./TicketManagement";
 
 type Comment = {
     id: string;
@@ -30,6 +31,8 @@ export function TicketDetail({
     close,
     body,
     setBody,
+    userId,
+    deleted = false,
 }: {
     id: string;
     api: Api;
@@ -39,6 +42,8 @@ export function TicketDetail({
     close: () => void;
     body: string;
     setBody: (body: string) => void;
+    userId: string;
+    deleted?: boolean;
 }) {
     const [ticket, setTicket] = useState<Detail | null>(null),
         [error, setError] = useState<unknown>(null),
@@ -57,26 +62,32 @@ export function TicketDetail({
     useEffect(() => {
         const controller = new AbortController();
         setError(null);
-        api<{ data: Detail }>(`/tickets/${id}`, { signal: controller.signal })
+        api<{ data: Detail }>(
+            `${deleted ? "/deleted-tickets" : "/tickets"}/${id}`,
+            { signal: controller.signal },
+        )
             .then((r) => setTicket(r.data))
             .catch((e) => {
                 if (!controller.signal.aborted) setError(e);
             });
         return () => controller.abort();
-    }, [id, api, revision]);
+    }, [id, api, revision, deleted]);
     useEffect(() => {
         const controller = new AbortController();
         setTimeline(null);
         setTimelineError(null);
-        api<Page<Comment | Activity>>(`/tickets/${id}/${tab}?page=${page}`, {
-            signal: controller.signal,
-        })
+        api<Page<Comment | Activity>>(
+            `/tickets/${id}/${tab === "deleted-comments" ? "comments" : tab}?page=${page}${tab === "deleted-comments" ? "&deleted=1" : ""}${deleted ? "&deleted_ticket=1" : ""}`,
+            {
+                signal: controller.signal,
+            },
+        )
             .then(setTimeline)
             .catch((e) => {
                 if (!controller.signal.aborted) setTimelineError(e);
             });
         return () => controller.abort();
-    }, [id, api, tab, page, revision]);
+    }, [id, api, tab, page, revision, deleted]);
     async function mutate(
         path: string,
         payload: unknown,
@@ -100,7 +111,7 @@ export function TicketDetail({
     const conflict = error instanceof ApiError && error.status === 409;
     const fieldErrors =
         error instanceof ApiError ? Object.entries(error.errors) : [];
-    const can = (name: string) => capabilities.includes(name);
+    const can = (name: string) => !deleted && capabilities.includes(name);
     return (
         <section
             className="detail panel"
@@ -142,6 +153,17 @@ export function TicketDetail({
                 <>
                     <span className="eyebrow">{number(ticket)}</span>
                     <h2>{ticket.subject}</h2>
+                    <TicketActions
+                        api={api}
+                        ticket={ticket}
+                        capabilities={capabilities}
+                        deleted={deleted}
+                        changed={() => {
+                            setRevision((x) => x + 1);
+                            changed();
+                        }}
+                        close={close}
+                    />
                     <div className="detail-grid">
                         <div className="investigation">
                             <div className="badge-row">
@@ -158,7 +180,15 @@ export function TicketDetail({
                             <h3>Description</h3>
                             <p className="plain-text">{ticket.description}</p>
                             <div className="tabs" aria-label="Ticket history">
-                                {["comments", "activity"].map((value) => (
+                                {[
+                                    "comments",
+                                    "activity",
+                                    ...(capabilities.includes(
+                                        "comments.moderate",
+                                    )
+                                        ? ["deleted-comments"]
+                                        : []),
+                                ].map((value) => (
                                     <button
                                         key={value}
                                         aria-pressed={tab === value}
@@ -169,7 +199,9 @@ export function TicketDetail({
                                     >
                                         {value === "comments"
                                             ? "Internal comments"
-                                            : "Activity"}
+                                            : value === "activity"
+                                              ? "Activity"
+                                              : "Deleted comments"}
                                     </button>
                                 ))}
                             </div>
@@ -193,9 +225,28 @@ export function TicketDetail({
                                             </time>
                                         </div>
                                         {"body" in entry ? (
-                                            <p className="plain-text">
-                                                {entry.body}
-                                            </p>
+                                            <>
+                                                <p className="plain-text">
+                                                    {entry.body}
+                                                </p>
+                                                <CommentActions
+                                                    api={api}
+                                                    ticketId={id}
+                                                    comment={entry}
+                                                    userId={userId}
+                                                    capabilities={capabilities}
+                                                    deletedTicket={deleted}
+                                                    deletedComment={
+                                                        tab ===
+                                                        "deleted-comments"
+                                                    }
+                                                    changed={() =>
+                                                        setRevision(
+                                                            (x) => x + 1,
+                                                        )
+                                                    }
+                                                />
+                                            </>
                                         ) : (
                                             <>
                                                 <p>

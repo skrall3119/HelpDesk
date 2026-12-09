@@ -3,6 +3,7 @@ import type { Api } from "./api";
 import { ApiError, json } from "./api";
 import type { Named, Page } from "./tickets";
 import { ErrorNotice, Pagination } from "./ui";
+import { ClientActions, ContactActions } from "./ClientManagement";
 
 type Client = Named & {
     client_type: "business" | "individual";
@@ -22,12 +23,14 @@ export function Clients({
     active,
     canCreate,
     canCreateTicket,
+    canLifecycle = false,
     createTicket,
 }: {
     api: Api;
     active: boolean;
     canCreate: boolean;
     canCreateTicket: boolean;
+    canLifecycle?: boolean;
     createTicket: (client: string) => void;
 }) {
     const [creating, setCreating] = useState(false),
@@ -122,8 +125,12 @@ export function Clients({
                         </p>
                     )}
                     <ClientDetails
+                        key={selected.id}
                         client={selected}
                         api={api}
+                        writable={canCreate}
+                        lifecycle={canLifecycle}
+                        updated={setSelected}
                         canCreateTicket={canCreateTicket}
                         createTicket={createTicket}
                     />
@@ -284,29 +291,50 @@ function ClientDetails({
     api,
     canCreateTicket,
     createTicket,
+    writable,
+    lifecycle,
+    updated,
 }: {
     client: Client;
     api: Api;
     canCreateTicket: boolean;
     createTicket: (id: string) => void;
+    writable: boolean;
+    lifecycle: boolean;
+    updated: (client: Client) => void;
 }) {
     const [contacts, setContacts] = useState<Page<Contact> | null>(null),
         [error, setError] = useState<unknown>(null),
         [page, setPage] = useState(1),
         [revision, setRevision] = useState(0);
+    const [filter, setFilter] = useState("");
+    const [refreshError, setRefreshError] = useState<unknown>(null);
+    async function refresh() {
+        setRefreshError(null);
+        setRevision((x) => x + 1);
+        try {
+            const result = await api<{ data: Client }>(`/clients/${client.id}`);
+            updated(result.data);
+        } catch (e) {
+            setRefreshError(e);
+        }
+    }
     useEffect(() => {
         const controller = new AbortController();
         setContacts(null);
         setError(null);
-        api<Page<Contact>>(`/clients/${client.id}/contacts?page=${page}`, {
-            signal: controller.signal,
-        })
+        api<Page<Contact>>(
+            `/clients/${client.id}/contacts?page=${page}${filter ? `&active=${filter}` : ""}`,
+            {
+                signal: controller.signal,
+            },
+        )
             .then(setContacts)
             .catch((e) => {
                 if (!controller.signal.aborted) setError(e);
             });
         return () => controller.abort();
-    }, [api, client.id, page, revision]);
+    }, [api, client.id, page, revision, filter]);
     return (
         <div className="client-detail-grid">
             <section className="panel client-section">
@@ -317,6 +345,19 @@ function ClientDetails({
                     </span>
                 </div>
                 <h2>Client details</h2>
+                <ErrorNotice error={refreshError} />
+                {Boolean(refreshError) && (
+                    <button onClick={() => void refresh()}>
+                        Reload client
+                    </button>
+                )}
+                <ClientActions
+                    api={api}
+                    client={client}
+                    writable={writable}
+                    lifecycle={lifecycle}
+                    changed={() => void refresh()}
+                />
                 <dl className="client-facts">
                     <dt>General email</dt>
                     <dd>{client.email || "Not provided"}</dd>
@@ -347,6 +388,20 @@ function ClientDetails({
             </section>
             <section className="panel client-section">
                 <h2>Contacts</h2>
+                <label>
+                    Contact status
+                    <select
+                        value={filter}
+                        onChange={(e) => {
+                            setFilter(e.target.value);
+                            setPage(1);
+                        }}
+                    >
+                        <option value="">All contacts</option>
+                        <option value="1">Active</option>
+                        <option value="0">Inactive</option>
+                    </select>
+                </label>
                 <p className="muted">Contacts do not have login accounts.</p>
                 <ErrorNotice error={error} />
                 {error ? (
@@ -379,6 +434,14 @@ function ClientDetails({
                                     <dt>Phone</dt>
                                     <dd>{contact.phone || "Not provided"}</dd>
                                 </dl>
+                                <ContactActions
+                                    api={api}
+                                    clientId={client.id}
+                                    contact={contact}
+                                    writable={writable}
+                                    lifecycle={lifecycle}
+                                    changed={() => void refresh()}
+                                />
                             </article>
                         ))}
                         {contacts.data.length === 0 && (

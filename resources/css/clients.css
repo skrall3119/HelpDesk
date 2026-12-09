@@ -158,13 +158,14 @@
         flex-wrap: wrap;
     }
     .sidebar nav {
-        display: flex;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
         order: 3;
         width: 100%;
         gap: 10px;
     }
     .sidebar nav button {
-        width: auto;
+        width: 100%;
         flex: 1;
         justify-content: center;
     }

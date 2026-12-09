@@ -1,0 +1,85 @@
+.management-dialog {
+    color: #e7eef8;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px;
+    width: min(720px, calc(100vw - 24px));
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    margin: auto;
+}
+.management-dialog::backdrop {
+    background: #030914cc;
+}
+.management-dialog h2 {
+    margin-top: 0;
+}
+.management-fields {
+    display: grid;
+    gap: 18px;
+}
+.management-fields textarea {
+    margin-top: 6px;
+}
+.management-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 18px 0;
+}
+.management-dialog .management-actions {
+    justify-content: flex-end;
+}
+.management-list {
+    display: grid;
+    gap: 16px;
+}
+.management-card {
+    padding: 22px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.management-card h2,
+.management-card h3 {
+    margin-top: 0;
+}
+.management-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+.management-filters {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+}
+.management-filters label {
+    flex: 1;
+    min-width: 180px;
+}
+.management-dialog dd {
+    margin-left: 0;
+    margin-bottom: 14px;
+    overflow-wrap: anywhere;
+}
+.management-dialog .notice {
+    max-height: 320px;
+    overflow: auto;
+}
+.danger {
+    color: #ffbbc4;
+}
+@media (max-width: 700px) {
+    .management-dialog {
+        padding: 20px;
+    }
+    .management-actions button {
+        flex: 1 1 150px;
+    }
+}

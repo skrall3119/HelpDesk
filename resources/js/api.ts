@@ -30,7 +30,9 @@ export function createApi(token: string, expired: () => void = () => {}) {
             if (response.status === 401 && token) expired();
             const message =
                 response.status === 409
-                    ? "This ticket changed. Reload it, review the changes, then try again."
+                    ? (data.message ||
+                          "This record changed or the action conflicts with its current state.") +
+                      " Reload and review the current record before trying again."
                     : response.status === 429
                       ? `Too many requests. Wait ${response.headers.get("Retry-After") || "a few"} seconds before trying again.`
                       : data.message ||
