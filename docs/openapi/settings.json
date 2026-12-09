@@ -27,7 +27,19 @@
       "get": {
         "summary": "Read organization display name",
         "description": "Read organization display name",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-CaseLantern-Tenant",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only, using the original bearer on the home hostname. Prepare the target with POST /platform/tenant-access first. Includes inactive tenants. Non-owners receive 403; unprepared targets 409.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "2"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Read organization display name",
@@ -153,7 +165,19 @@
       "patch": {
         "summary": "Change organization display name",
         "description": "Change organization display name",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-CaseLantern-Tenant",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only, using the original bearer on the home hostname. Prepare the target with POST /platform/tenant-access first. Includes inactive tenants. Non-owners receive 403; unprepared targets 409.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "2"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Change organization display name",

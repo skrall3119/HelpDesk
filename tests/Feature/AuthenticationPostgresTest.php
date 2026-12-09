@@ -181,10 +181,13 @@ class AuthenticationPostgresTest extends TestCase
             has_table_privilege('caselantern_tenant_lookup', 'public.users', 'SELECT') AS users,
             has_table_privilege('caselantern_tenant_lookup', 'public.tenants', 'UPDATE') AS writes,
             has_column_privilege('caselantern_tenant_lookup', 'public.tenants', 'name', 'SELECT') AS names,
+            has_column_privilege('caselantern_tenant_lookup', 'public.tenants', 'created_at', 'SELECT') AS timestamps,
+            has_function_privilege(current_user, 'public.list_platform_tenants()', 'EXECUTE') AS directory,
             has_schema_privilege('caselantern_tenant_lookup', 'public', 'CREATE') AS ddl");
-        foreach (['users', 'writes', 'names', 'ddl'] as $field) {
+        foreach (['users', 'writes', 'timestamps', 'directory', 'ddl'] as $field) {
             $this->assertFalse($row->$field);
         }
+        $this->assertTrue($row->names); // Owner directory adds names, without exposing them through the public host lookup.
         $this->assertSame(['id', 'active'], array_keys((array) DB::selectOne('SELECT * FROM public.lookup_tenant(?)', [$this->pair['a']['slug']])));
         $this->assertContextCleared();
     }

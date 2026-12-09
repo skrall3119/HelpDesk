@@ -83,3 +83,5 @@ WHERE deleted_at IS NULL
 The SQL suite checks tenant/client relationships, required contacts, completion constraints, reopening timestamps, numbering, email/primary-contact uniqueness, history, restricted deletion, and runtime writes under RLS. Application capability policies and concurrent claim behavior require their own integration coverage as those features are implemented.
 
 The restricted-contact-deletion check expects SQLSTATE `23503` on PostgreSQL 17 and `23001` on PostgreSQL 18. Both represent the expected rejection of deleting a referenced contact; other foreign-key assertions retain their specific expected codes.
+
+Migration 2026_12_08_000001 adds users.platform_owner_id, a unique per-tenant non-login attribution link to the source owner. public.list_platform_tenants() is a SECURITY DEFINER lookup owned by caselantern_tenant_lookup; only the execute-only provisioner may call it. Runtime RLS and table privileges remain unchanged.

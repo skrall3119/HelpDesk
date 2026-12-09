@@ -9,6 +9,45 @@
     overflow: auto;
     margin: auto;
 }
+.tenant-switcher {
+    display: grid;
+    gap: 8px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 14px;
+    min-width: 0;
+}
+.tenant-switcher strong {
+    color: var(--teal);
+}
+.tenant-switcher label,
+.tenant-context {
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+.tenant-context {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.tenant-switcher input,
+.tenant-switcher select {
+    min-width: 0;
+    width: 100%;
+}
+.tenant-pages {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.75rem;
+}
+.tenant-pages button {
+    padding: 6px;
+}
+@media (max-width: 700px) {
+    .tenant-switcher {
+        grid-column: 1 / -1;
+    }
+}
 .tenant-wizard {
     max-width: 850px;
     margin: 0 auto;

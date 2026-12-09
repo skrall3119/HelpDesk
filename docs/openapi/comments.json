@@ -73,6 +73,17 @@
               "maximum": 100,
               "default": 25
             }
+          },
+          {
+            "name": "X-CaseLantern-Tenant",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only, using the original bearer on the home hostname. Prepare the target with POST /platform/tenant-access first. Includes inactive tenants. Non-owners receive 403; unprepared targets 409.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "2"
           }
         ],
         "responses": {
@@ -295,6 +306,17 @@
               "pattern": "^[1-9][0-9]*$",
               "example": "42"
             }
+          },
+          {
+            "name": "X-CaseLantern-Tenant",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only, using the original bearer on the home hostname. Prepare the target with POST /platform/tenant-access first. Includes inactive tenants. Non-owners receive 403; unprepared targets 409.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "2"
           }
         ],
         "responses": {
@@ -533,6 +555,17 @@
               "type": "boolean",
               "default": false
             }
+          },
+          {
+            "name": "X-CaseLantern-Tenant",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only, using the original bearer on the home hostname. Prepare the target with POST /platform/tenant-access first. Includes inactive tenants. Non-owners receive 403; unprepared targets 409.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "2"
           }
         ],
         "responses": {
@@ -729,6 +762,17 @@
               "pattern": "^[1-9][0-9]*$",
               "example": "42"
             }
+          },
+          {
+            "name": "X-CaseLantern-Tenant",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only, using the original bearer on the home hostname. Prepare the target with POST /platform/tenant-access first. Includes inactive tenants. Non-owners receive 403; unprepared targets 409.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "2"
           }
         ],
         "responses": {
@@ -956,6 +1000,17 @@
               "pattern": "^[1-9][0-9]*$",
               "example": "42"
             }
+          },
+          {
+            "name": "X-CaseLantern-Tenant",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only, using the original bearer on the home hostname. Prepare the target with POST /platform/tenant-access first. Includes inactive tenants. Non-owners receive 403; unprepared targets 409.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "2"
           }
         ],
         "responses": {
@@ -1119,6 +1174,17 @@
               "maximum": 100,
               "default": 25
             }
+          },
+          {
+            "name": "X-CaseLantern-Tenant",
+            "in": "header",
+            "required": false,
+            "description": "Configured owner only, using the original bearer on the home hostname. Prepare the target with POST /platform/tenant-access first. Includes inactive tenants. Non-owners receive 403; unprepared targets 409.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "example": "2"
           }
         ],
         "responses": {

@@ -96,3 +96,5 @@ Migration `2026_12_07_000001_add_administrator_password_resets` creates a table
 with hashed tokens, a tenant/user key, one-hour expiry constraint, account-version
 binding, and forced tenant RLS. It grants only SELECT/INSERT/UPDATE to the runtime
 role. It requires the dedicated migration connection before deployment.
+
+Hidden owner attribution records cannot log in or reset passwords; the owner uses the original home-tenant account. Selection headers are rejected on recovery endpoints.

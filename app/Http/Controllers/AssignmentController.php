@@ -14,7 +14,12 @@ class AssignmentController extends EndpointController
         $this->authorize($request, 'tickets.read');
         $this->input($request, ['page' => ['sometimes', 'integer'], 'per_page' => ['sometimes', 'integer']]);
 
-        return $this->collection($request, $this->table($request, 'users')->where('active', true)->whereNull('deleted_at')->orderBy('name')->orderBy('id'), ['id', 'name', 'role']);
+        $query = $this->table($request, 'users')->whereNull('platform_owner_id')->where('active', true)->whereNull('deleted_at');
+        if (config('platform.owner_user_id')) {
+            $query->where('id', '<>', config('platform.owner_user_id'));
+        }
+
+        return $this->collection($request, $query->orderBy('name')->orderBy('id'), ['id', 'name', 'role']);
     }
 
     public function claim(Request $request, string $ticket)

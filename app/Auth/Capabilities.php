@@ -17,6 +17,6 @@ final class Capabilities
             default => [],
         };
 
-        return PlatformOwner::allows($user) ? [...$capabilities, 'platform.tenants.create'] : $capabilities;
+        return PlatformOwner::allows($user) ? [...self::ALL, 'platform.tenants.create', 'platform.tenants.switch'] : $capabilities;
     }
 }

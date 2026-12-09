@@ -14,6 +14,9 @@ use Illuminate\Notifications\Notifiable;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
+    // Request-local owner identity, never mass-assigned or persisted.
+    public ?User $platformIdentity = null;
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 

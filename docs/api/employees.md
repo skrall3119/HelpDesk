@@ -248,3 +248,5 @@ tenant 404 shape. A conflict never silently overwrites the concurrent change.
 ```json
 {"code":"validation_failed","message":"The given data was invalid.","errors":{"name":["The name field is required."]}}
 ```
+
+Platform-owner accounts and internal attribution rows are excluded from employee lists. Internal rows return 404 for direct employee operations and do not count toward the last active local administrator requirement. Ordinary admins cannot edit the configured owner by ID.

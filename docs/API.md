@@ -71,3 +71,5 @@ Password recovery/setup APIs and email delivery are deferred until frontend work
 Employee creation requires an administrator-supplied initial password of at least
 eight characters. Eventual reset/setup links will expire after one/24 hours,
 respectively; no such token or email feature is implemented by this task.
+
+Configured platform owners may use X-CaseLantern-Tenant on authenticated endpoints after preparing access. Ordinary users cannot override tenant context. See [platform tenant access](api/platform-tenants.md); OpenAPI operations document this header.

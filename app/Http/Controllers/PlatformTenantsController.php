@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Tenants\OwnerAccess;
 use App\Auth\PlatformOwner;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -12,6 +13,32 @@ use Illuminate\Validation\Rule;
 
 class PlatformTenantsController extends EndpointController
 {
+    public function index(Request $request, OwnerAccess $access)
+    {
+        $this->owner($request);
+        $data = $this->input($request, ['page' => ['sometimes', 'integer'], 'per_page' => ['sometimes', 'integer'], 'q' => ['sometimes', 'string', 'max:255']]);
+        $query = $access->tenants();
+        if (isset($data['q'])) {
+            $query->where(fn ($q) => $q->whereRaw('strpos(lower(name), lower(?)) > 0', [$data['q']])->orWhereRaw('strpos(lower(slug), lower(?)) > 0', [$data['q']]));
+        }
+        $response = $this->collection($request, $query->orderBy('name')->orderBy('id'), ['id', 'name', 'slug', 'active']);
+        $body = $response->getData(true);
+        $selected = $access->target((string) $request->attributes->get('tenant_id'));
+        $body['selected'] = $this->resource($selected, ['id', 'name', 'slug', 'active']);
+        $body['home_tenant_id'] = (string) config('platform.owner_tenant_id');
+
+        return response()->json($body);
+    }
+
+    public function access(Request $request, OwnerAccess $access)
+    {
+        $this->owner($request);
+        $data = $this->input($request, ['tenant_id' => ['required', 'integer', 'min:1', 'max:9223372036854775807']]);
+        $access->prepare($request->user('api'), (string) $data['tenant_id']);
+
+        return response()->noContent();
+    }
+
     private function owner(Request $request): void
     {
         abort_unless(PlatformOwner::allows($request->user('api')), 403, 'Platform-owner access is required.');

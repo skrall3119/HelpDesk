@@ -16,7 +16,10 @@ class EmployeesController extends EndpointController
     {
         $this->authorize($request, 'users.manage');
         $data = $this->input($request, ['page' => ['sometimes', 'integer'], 'per_page' => ['sometimes', 'integer'], 'deleted' => ['sometimes', 'boolean'], 'active' => ['sometimes', 'boolean'], 'q' => ['sometimes', 'string', 'max:255']]);
-        $query = $this->table($request, 'users');
+        $query = $this->table($request, 'users')->whereNull('platform_owner_id');
+        if (config('platform.owner_user_id')) {
+            $query->where('id', '<>', config('platform.owner_user_id'));
+        }
         $request->boolean('deleted') ? $query->whereNotNull('deleted_at') : $query->whereNull('deleted_at');
         if (isset($data['active'])) {
             $query->where('active', $request->boolean('active'));
@@ -57,6 +60,7 @@ class EmployeesController extends EndpointController
         $data = $this->input($request, [...$this->rules(true), 'updated_at' => ['required', 'date']]);
         $this->lockTenant($request);
         $row = $this->record($request, 'users', $user, true);
+        abort_if($row->platform_owner_id !== null, 404);
         $this->version($request, $row);
         if (isset($data['email'])) {
             $this->uniqueEmail($request, $data['email'], $user);
@@ -80,6 +84,7 @@ class EmployeesController extends EndpointController
         $this->lockTenant($request);
         $action = $request->route()->defaults['lifecycle'];
         $row = $this->record($request, 'users', $user, true, $action === 'restore');
+        abort_if($row->platform_owner_id !== null, 404);
         $this->version($request, $row);
         if (in_array($action, ['deactivate', 'delete'], true)) {
             $this->protectAdministrator($request, $row);
@@ -126,13 +131,15 @@ class EmployeesController extends EndpointController
 
     private function protectAdministrator(Request $request, object $row): void
     {
-        if ($row->role === 'administrator' && $row->active && $this->table($request, 'users')->where('role', 'administrator')->where('active', true)->whereNull('deleted_at')->count() <= 1) {
+        if ($row->role === 'administrator' && $row->active && $this->table($request, 'users')->whereNull('platform_owner_id')->where('role', 'administrator')->where('active', true)->whereNull('deleted_at')->count() <= 1) {
             abort(409, 'The last active administrator must be retained.');
         }
     }
 
     private function result(object $row, int $status = 200)
     {
+        abort_if($row->platform_owner_id !== null, 404);
+
         return response()->json(['data' => $this->resource($row, self::FIELDS)], $status);
     }
 }

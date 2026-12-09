@@ -9,7 +9,11 @@ export class ApiError extends Error {
 }
 
 // Tokens are sent only in Authorization headers, never URLs or logs.
-export function createApi(token: string, expired: () => void = () => {}) {
+export function createApi(
+    token: string,
+    expired: () => void = () => {},
+    tenantId = "",
+) {
     return async function api<T>(
         path: string,
         init: RequestInit = {},
@@ -21,6 +25,7 @@ export function createApi(token: string, expired: () => void = () => {}) {
                 Accept: "application/json",
                 ...(init.body ? { "Content-Type": "application/json" } : {}),
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                ...(tenantId ? { "X-CaseLantern-Tenant": tenantId } : {}),
                 ...init.headers,
             },
         });

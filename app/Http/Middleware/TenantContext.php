@@ -2,6 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Actions\Tenants\OwnerAccess;
+use App\Auth\BearerTokens;
+use App\Auth\PlatformOwner;
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,6 +35,27 @@ class TenantContext
             $connection->selectOne("SELECT set_config('app.user_id', '', true)");
             $connection->selectOne("SELECT set_config('app.status_reason', '', true)");
             $request->attributes->set('tenant_id', (string) $tenant->id);
+            if ($request->headers->has('X-CaseLantern-Tenant')) {
+                $request->attributes->set('endpoint_errors', true);
+                abort_if($request->is('api/v1/login', 'api/v1/password/*'), 403, 'Tenant selection is not supported for this endpoint.');
+                $identity = app(BearerTokens::class)->authenticate($request);
+                abort_unless($identity, 401, 'Unauthenticated.');
+                abort_unless(PlatformOwner::allows($identity), 403, 'Platform-owner access is required.');
+                $target = app(OwnerAccess::class)->target((string) $request->header('X-CaseLantern-Tenant'));
+                $request->attributes->set('platform_identity', $identity);
+                if ((string) $target->id !== (string) $tenant->id) {
+                    $connection->selectOne("SELECT set_config('app.tenant_id', ?, true)", [(string) $target->id]);
+                    $actor = User::where('tenant_id', $target->id)->where('platform_owner_id', $identity->id)
+                        ->where('active', true)->whereNull('deleted_at')->first();
+                    abort_unless($actor, 409, 'Select this tenant through the tenant switcher first.');
+                    $actor->platformIdentity = $identity;
+                    $actor->name = $identity->name;
+                    $actor->email = $identity->email;
+                    $request->attributes->set('tenant_id', (string) $target->id);
+                    $request->attributes->set('platform_actor', $actor);
+                    $connection->selectOne("SELECT set_config('app.user_id', ?, true)", [(string) $actor->id]);
+                }
+            }
             $response = $next($request);
             if ($response->getStatusCode() >= 400) {
                 $connection->rollBack();

@@ -493,3 +493,7 @@ Additional product confirmations will be added here after the owner answers. Cod
 ## 21. Daily execution schedule
 
 Use [SPRINT_SCHEDULE.md](SPRINT_SCHEDULE.md) for the completed-work inventory, all 45 daily tasks and exit conditions, contingency allocation, decision deadlines, and coverage of M0–M7. The next execution slice is API contract/client foundation, tenant lookup/context, and subdomain-aware authentication APIs. No scheduled day is automatically authorized to publish production without owner release approval.
+
+### Platform-owner access decision — December 8, 2026
+
+The configured platform owner is a global administrator. A tenant dropdown selects any tenant for all existing read/write capabilities, including inactive tenants. This extends the earlier provisioning-only owner scope. The owner remains absent from employee/assignee lists; edits retain audit attribution through hidden non-login records. Ordinary administrators remain tenant-bound. Selection uses the original home-tenant bearer, validated on every request, with tab-only cached selection.
