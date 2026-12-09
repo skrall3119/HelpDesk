@@ -4,8 +4,10 @@ Our private multi-tenant help desk application. Each organization uses its own
 subdomain and employee accounts. V1 covers clients/contacts, tickets, internal
 comments, and history; categories and reports are deferred.
 
-The Laravel/PostgreSQL foundation, tenant provisioning, and bearer authentication
-API are implemented. Browser login and help desk screens remain future work.
+The Laravel/PostgreSQL foundation and bearer-authenticated APIs are implemented.
+The React/TypeScript frontend now includes browser login and Table, Inbox and
+Board ticket views. See [frontend workspace](docs/FRONTEND.md) for supported
+workflows, verification and remaining V1 screens.
 
 ## Documentation
 

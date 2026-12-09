@@ -1,0 +1,51 @@
+export class ApiError extends Error {
+    constructor(
+        public status: number,
+        message: string,
+        public errors: Record<string, string[]> = {},
+    ) {
+        super(message);
+    }
+}
+
+// Tokens live only in memory, never in browser storage, URLs or logs.
+export function createApi(token: string, expired: () => void = () => {}) {
+    return async function api<T>(
+        path: string,
+        init: RequestInit = {},
+    ): Promise<T> {
+        const response = await fetch(`/api/v1${path}`, {
+            ...init,
+            credentials: "omit",
+            headers: {
+                Accept: "application/json",
+                ...(init.body ? { "Content-Type": "application/json" } : {}),
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                ...init.headers,
+            },
+        });
+        if (response.status === 204) return undefined as T;
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            if (response.status === 401 && token) expired();
+            const message =
+                response.status === 409
+                    ? "This ticket changed. Reload it, review the changes, then try again."
+                    : response.status === 429
+                      ? `Too many requests. Wait ${response.headers.get("Retry-After") || "a few"} seconds before trying again.`
+                      : data.message ||
+                        `Request failed (${response.status}). Please try again.`;
+            throw new ApiError(response.status, message, data.errors);
+        }
+        return data as T;
+    };
+}
+export type Api = ReturnType<typeof createApi>;
+export const json = (body: unknown, method = "POST"): RequestInit => ({
+    method,
+    body: JSON.stringify(body),
+});
+export const errorText = (error: unknown) =>
+    error instanceof Error
+        ? error.message
+        : "Unable to connect. Please try again.";
