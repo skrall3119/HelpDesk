@@ -14,7 +14,9 @@ See [openapi.json](openapi.json) for the request/response contract. IDs are JSON
 
 Tokens are opaque and contain 256 random bits. Password changes invalidate existing tokens. Inactive or deleted employees cannot authenticate with existing tokens. Logout revokes only the current token; other device tokens remain valid until expiry or account/password invalidation.
 
-For a browser client, prefer keeping bearer tokens in memory; persistent browser storage exposes them to injected JavaScript. Never put tokens in URLs or logs. A later persistent-login design needs an explicit storage decision. The 48-hour server expiry remains fixed regardless of client storage.
+Owner decision (December 7, 2026): the browser caches only the bearer token and its original `expires_at` in same-origin, per-tab `sessionStorage` under `caselantern.session.v1`. This allows refreshes in the same tab without another login. No password, user profile, permissions, or application data is cached, and `localStorage` is not used. Session storage is JavaScript-accessible, so it does not protect tokens from injected scripts; never put tokens in URLs or logs. Normal tab closure ends the tab session, subject to browser session-restoration/duplication behavior.
+
+On startup, expired or malformed entries are removed. A valid-looking entry is revalidated through `/me` and `/capabilities` before displaying the workspace. A 401, successful logout, or absolute expiry clears the cache and protected UI. Temporary validation failures keep the cache and offer an explicit retry without exposing protected content. If storage is unavailable, login still works in memory with a notice that refresh persistence is unavailable. The 48-hour server expiry remains fixed; refreshes never extend it. These are frontend behaviors; endpoint contracts remain unchanged.
 
 ## Base URL and headers
 

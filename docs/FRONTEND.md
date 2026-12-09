@@ -17,9 +17,12 @@ The views share the same tickets, filters and capability-controlled actions.
 
 The root Blade page serves only static shell/assets. React loads all business
 data through the existing same-origin `/api/v1` endpoints. No API contracts are
-changed. Login obtains an opaque bearer token, then capabilities. Tokens and
-comment drafts stay in memory; refreshing requires login again. Logout revokes
-the token; 401 clears the protected workspace. No token enters URLs or storage.
+changed. Login obtains an opaque bearer token, then capabilities. The token and
+original expiry are cached in per-tab `sessionStorage` so refreshes retain login.
+Restoration revalidates `/me` and `/capabilities` before rendering protected UI.
+Logout revokes the token; successful logout, 401 and absolute expiry clear the
+cache and workspace. No password or permissions enter storage, and tokens never
+enter URLs, logs or `localStorage`. Comment drafts remain in memory.
 
 Search, scope, status, priority, sort, page, layout and selected ticket are URL
 state. Invalid values are discarded before API requests. Layout/selection are
@@ -131,3 +134,7 @@ Management regressions additionally exercise intended-field conflict resolution,
 client/contact lifecycle and primary replacement, employee lifecycle and validation,
 read-only deleted tickets, comment revisions/moderation, settings, unauthorized
 navigation, unsaved input, and mobile modal focus/layout.
+
+Session regressions cover refresh restoration with fresh identity/permissions,
+unchanged expiry, logout/revocation, malformed/expired caches, retry after temporary
+server failure, blocked storage, independent tabs and idle absolute expiry.

@@ -64,7 +64,9 @@ async function setup(page: Page, admin = false) {
         if (path === "/login")
             return reply({
                 access_token: "synthetic-token",
-                expires_at: "2026-12-09T12:00:00Z",
+                expires_at: new Date(
+                    Date.now() + 48 * 60 * 60 * 1000,
+                ).toISOString(),
                 user: { ...user, role: admin ? "administrator" : "technician" },
             });
         expect(request.headers().authorization).toBe("Bearer synthetic-token");

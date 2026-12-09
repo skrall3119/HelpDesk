@@ -8,7 +8,7 @@ export class ApiError extends Error {
     }
 }
 
-// Tokens live only in memory, never in browser storage, URLs or logs.
+// Tokens are sent only in Authorization headers, never URLs or logs.
 export function createApi(token: string, expired: () => void = () => {}) {
     return async function api<T>(
         path: string,

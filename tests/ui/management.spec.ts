@@ -144,7 +144,13 @@ async function setup(page: Page, role = "administrator") {
                 body: JSON.stringify(body),
             });
         if (path === "/login")
-            return reply({ access_token: "synthetic-token", user: actor });
+            return reply({
+                access_token: "synthetic-token",
+                expires_at: new Date(
+                    Date.now() + 48 * 60 * 60 * 1000,
+                ).toISOString(),
+                user: actor,
+            });
         expect(req.headers().authorization).toBe("Bearer synthetic-token");
         if (path === "/capabilities") return reply({ data: caps });
         if (path === "/me") return reply({ user: actor });
