@@ -12,12 +12,13 @@ afterEach(() => vi.unstubAllGlobals());
 describe("URL and workflow contracts", () => {
     it("preserves bigint identifiers and removes layout state from API queries", () => {
         const params = readQuery(
-            "?layout=inbox&ticket=9223372036854775807&client_id=9223372036854775806&status=all&view=my&q=VPN",
+            "?area=clients&layout=inbox&ticket=9223372036854775807&client_id=9223372036854775806&status=all&view=my&q=VPN",
         );
         expect(params.get("ticket")).toBe("9223372036854775807");
         const api = new URLSearchParams(ticketQuery(params));
         expect(api.has("ticket")).toBe(false);
         expect(api.has("layout")).toBe(false);
+        expect(api.has("area")).toBe(false);
         expect(api.get("client_id")).toBe("9223372036854775806");
         expect(api.get("view")).toBe("my");
     });
@@ -85,13 +86,11 @@ describe("shared API client", () => {
         expect(expire).toHaveBeenCalledOnce();
     });
     it("does not retry conflicting mutations and retains validation fields", async () => {
-        const fetcher = vi
-            .fn()
-            .mockResolvedValue(
-                new Response('{"errors":{"reason":["Required"]}}', {
-                    status: 409,
-                }),
-            );
+        const fetcher = vi.fn().mockResolvedValue(
+            new Response('{"errors":{"reason":["Required"]}}', {
+                status: 409,
+            }),
+        );
         vi.stubGlobal("fetch", fetcher);
         await expect(
             createApi("token")("/tickets/1/status", json({})),
