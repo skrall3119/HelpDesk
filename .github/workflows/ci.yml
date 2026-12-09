@@ -46,6 +46,8 @@ jobs:
       DB_PASSWORD: ci-runtime-only
       DB_MIGRATION_USERNAME: caselantern_migrator
       DB_MIGRATION_PASSWORD: ci-migration-only
+      DB_PROVISIONING_USERNAME: caselantern_provisioner
+      DB_PROVISIONING_PASSWORD: ci-provisioning-only
       CASELANTERN_TEST_DATABASE: caselantern_provisioning_test
       CACHE_STORE: file
       SESSION_DRIVER: file
@@ -90,10 +92,13 @@ jobs:
         run: |
           psql -X -v ON_ERROR_STOP=1 -f database/setup/development-roles.sql
           psql -X -v ON_ERROR_STOP=1 -f database/setup/authentication-role.sql
+          psql -X -v ON_ERROR_STOP=1 -f database/setup/provisioning-role.sql
+          psql -X -v ON_ERROR_STOP=1 -c "ALTER ROLE caselantern_provisioner PASSWORD 'ci-provisioning-only';"
           psql -X -v ON_ERROR_STOP=1 -c "ALTER ROLE caselantern_migrator PASSWORD 'ci-migration-only';"
           psql -X -v ON_ERROR_STOP=1 -c "ALTER ROLE caselantern_app PASSWORD 'ci-runtime-only';"
           createdb -O caselantern_migrator caselantern_provisioning_test
           createdb -O caselantern_migrator caselantern_upgrade_test
+          PGDATABASE=caselantern_provisioning_test psql -X -v ON_ERROR_STOP=1 -c "REVOKE CONNECT ON DATABASE caselantern_provisioning_test FROM PUBLIC; GRANT CONNECT ON DATABASE caselantern_provisioning_test TO caselantern_app, caselantern_migrator;" -f database/setup/provisioning-grants.sql
 
       - name: Apply Laravel migrations as owner and runtime grants
         run: |

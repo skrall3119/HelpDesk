@@ -49,5 +49,6 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perHour(10)->by('recovery-account-hour:'.$account)];
         });
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(10)->by('reset-ip:'.$request->ip()));
+        RateLimiter::for('platform-provisioning', fn (Request $request) => Limit::perMinute(5)->by('platform-create:'.$request->attributes->get('tenant_id').':'.$request->user('api')?->id));
     }
 }

@@ -59,7 +59,7 @@ export function readQuery(search: string) {
     const source = new URLSearchParams(search);
     const clean = new URLSearchParams();
     const choices: Record<string, string[]> = {
-        area: ["tickets", "clients", "employees", "settings"],
+        area: ["tickets", "clients", "employees", "settings", "platform"],
         ticket_view: ["live", "deleted"],
         layout: ["table", "inbox", "board"],
         view: ["all", "my", "unassigned"],

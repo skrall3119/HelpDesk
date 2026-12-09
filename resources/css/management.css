@@ -9,6 +9,81 @@
     overflow: auto;
     margin: auto;
 }
+.tenant-wizard {
+    max-width: 850px;
+    margin: 0 auto;
+}
+.wizard-steps {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 24px 0;
+}
+.wizard-steps li {
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.wizard-steps li[aria-current] {
+    color: var(--teal);
+    font-weight: 650;
+}
+.wizard-steps li > span {
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+.wizard-fields {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+}
+.wizard-fields label > span {
+    display: block;
+    font-size: 0.875rem;
+    margin-top: 6px;
+}
+.wizard-url,
+.wizard-review dd,
+.tenant-wizard a {
+    overflow-wrap: anywhere;
+}
+.wizard-review {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 18px;
+}
+.wizard-review dt {
+    color: var(--muted);
+}
+.wizard-review dd {
+    margin: 0;
+}
+.tenant-wizard a {
+    color: var(--teal);
+}
+@media (max-width: 650px) {
+    .wizard-steps {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .wizard-review {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+    .wizard-review dd {
+        margin-bottom: 12px;
+    }
+}
 .management-dialog::backdrop {
     background: #030914cc;
 }
