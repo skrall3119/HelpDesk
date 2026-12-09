@@ -74,8 +74,7 @@ function Login({
                 <div className="brand">
                     <span className="brand-mark">C</span> CaseLantern
                 </div>
-                <p className="eyebrow">Your support workspace</p>
-                <h1>Welcome back.</h1>
+                <h1>Sign in</h1>
                 <p>Sign in on your organization’s subdomain.</p>
                 <p role="status">{message}</p>
                 <ErrorNotice error={error} />
@@ -349,7 +348,6 @@ function Workspace({
                     <span className="brand-mark">C</span>
                     <span>CaseLantern</span>
                 </div>
-                <p className="eyebrow">Support workspace</p>
                 <nav aria-label="Main">
                     <button
                         className={area === "tickets" ? "nav-active" : ""}
@@ -394,7 +392,6 @@ function Workspace({
                 <div hidden={area !== "tickets"}>
                     <header className="workspace-header">
                         <div>
-                            <p className="eyebrow">Keep every issue moving</p>
                             <h1>Tickets</h1>
                         </div>
                         {capabilities.includes("tickets.write") && (
@@ -570,7 +567,7 @@ function Workspace({
                             <>
                                 {loading && (
                                     <div className="panel empty" role="status">
-                                        Loading your workspace…
+                                        Loading tickets…
                                     </div>
                                 )}
                                 {result && (
@@ -590,15 +587,7 @@ function Workspace({
                                                 </section>
                                                 {detail || (
                                                     <section className="panel empty">
-                                                        <h2>
-                                                            Your queue, in
-                                                            focus.
-                                                        </h2>
-                                                        <p>
-                                                            Select a ticket to
-                                                            read its history and
-                                                            take action.
-                                                        </p>
+                                                        <h2>Select a ticket</h2>
                                                     </section>
                                                 )}
                                             </div>

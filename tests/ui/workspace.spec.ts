@@ -329,7 +329,7 @@ test("expired session clears protected workspace and stores no credentials", asy
     state.expire();
     await page.getByRole("button", { name: "Refresh", exact: true }).click();
     await expect(
-        page.getByRole("heading", { name: "Welcome back." }),
+        page.getByRole("heading", { name: "Sign in", exact: true }),
     ).toBeVisible();
     await expect(
         page.getByText("Your session ended. Please sign in again."),
