@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-07 (frontend direction)
 
+**Owner update (2026-12-07, authentication):** keep administrator-entered initial
+passwords for employee setup. Add Forgot password for active administrators only;
+managers and technicians are ineligible for self-service recovery. Use one-hour,
+single-use, tenant-scoped email reset links and a private development mail inbox.
+This replaces the earlier planned initial-password setup-email workflow.
+
 **Owner update (2026-12-07):** build the frontend with React, TypeScript, Tailwind
 and Vite. Use Theme C (Night Operations: navy/slate surfaces and teal accents).
 Table, Inbox and Board are three switchable views of the same ticket workspace,

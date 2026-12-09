@@ -245,7 +245,7 @@ export function Employees({
                     defaults={{ role: "technician" }}
                     help={
                         editing === "new"
-                            ? "Provide an initial password of at least 8 characters (maximum 72 UTF-8 bytes). Setup emails and password reset are not available yet."
+                            ? "Provide an initial password of at least 8 characters (maximum 72 UTF-8 bytes)."
                             : "Role changes apply to account permissions. The last active administrator must remain active."
                     }
                     close={() => setEditing(null)}

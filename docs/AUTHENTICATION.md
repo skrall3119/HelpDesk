@@ -34,8 +34,11 @@ Authorization: Bearer <access_token>
 ```
 
 The token is opaque, not a JWT. Use employee credentials provisioned for the selected
-tenant, not PostgreSQL or server credentials. Public registration, password recovery,
-and token refresh are not implemented. See [API conventions](API.md#get-capabilities)
+tenant, not PostgreSQL or server credentials. Public registration and token refresh
+are not implemented. Administrator-only password recovery uses `POST /password/forgot`
+and `POST /password/reset`; see the [recovery guide](api/password-recovery.md) and
+[OpenAPI contract](openapi/password-recovery.json). Other roles do not receive reset
+emails. Initial employee passwords remain administrator-entered. See [API conventions](API.md#get-capabilities)
 for the separate capability-discovery endpoint.
 
 ## POST /api/v1/login

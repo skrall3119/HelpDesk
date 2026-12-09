@@ -2,11 +2,17 @@
 
 use App\Auth\Capabilities;
 use App\Http\Controllers\AuthenticationController;
+use App\Http\Controllers\PasswordRecoveryController;
+use App\Http\Middleware\DeliverRecoveryMail;
 use App\Http\Middleware\EndpointErrors;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::post('login', [AuthenticationController::class, 'login'])->middleware('throttle:login');
+Route::post('password/forgot', [PasswordRecoveryController::class, 'requestLink'])
+    ->middleware([EndpointErrors::class, 'throttle:password-recovery', DeliverRecoveryMail::class]);
+Route::post('password/reset', [PasswordRecoveryController::class, 'reset'])
+    ->middleware([EndpointErrors::class, 'throttle:password-reset']);
 Route::middleware('auth:api')->group(function (): void {
     Route::get('me', [AuthenticationController::class, 'me']);
     Route::post('logout', [AuthenticationController::class, 'logout']);

@@ -18,6 +18,7 @@ import { Clients } from "./Clients";
 import { Employees, Settings } from "./Administration";
 import { DeletedTickets } from "./TicketManagement";
 import { clearSession, readSession, saveSession } from "./session";
+import { PasswordRecovery, readRecoveryLink } from "./PasswordRecovery";
 
 type Session = {
     token: string;
@@ -32,6 +33,18 @@ export default function App() {
         [restoreError, setRestoreError] = useState<unknown>(null),
         [attempt, setAttempt] = useState(0);
     const [storageNotice, setStorageNotice] = useState("");
+    const [recoveryLink, setRecoveryLink] = useState(readRecoveryLink);
+    const [recovering, setRecovering] = useState(() =>
+        Boolean(readRecoveryLink()),
+    );
+    useEffect(() => {
+        if (recoveryLink)
+            window.history.replaceState(
+                {},
+                "",
+                window.location.pathname + window.location.search,
+            );
+    }, [recoveryLink]);
     const expire = useCallback(() => {
         clearSession();
         setCached(null);
@@ -45,7 +58,7 @@ export default function App() {
     const [logoutError, setLogoutError] = useState<unknown>(null),
         [loggingOut, setLoggingOut] = useState(false);
     useEffect(() => {
-        if (!cached) return;
+        if (!cached || recovering) return;
         if (Date.parse(cached.expiresAt) <= Date.now()) {
             expire();
             return;
@@ -78,7 +91,7 @@ export default function App() {
                 else setRestoreError(error);
             });
         return () => controller.abort();
-    }, [cached, attempt, expire]);
+    }, [cached, attempt, expire, recovering]);
     useEffect(() => {
         if (!session?.expiresAt) return;
         const remaining = Date.parse(session.expiresAt) - Date.now();
@@ -99,6 +112,24 @@ export default function App() {
             document.removeEventListener("visibilitychange", check);
         };
     }, [session?.expiresAt, expire]);
+    if (recovering)
+        return (
+            <PasswordRecovery
+                link={recoveryLink}
+                close={() => {
+                    setRecovering(false);
+                    setRecoveryLink(null);
+                }}
+                completed={(message) => {
+                    clearSession();
+                    setCached(null);
+                    setSession(null);
+                    setRecovering(false);
+                    setRecoveryLink(null);
+                    setAuthMessage(message);
+                }}
+            />
+        );
     if (cached)
         return (
             <main className="login">
@@ -118,6 +149,10 @@ export default function App() {
     if (!session)
         return (
             <Login
+                forgot={() => {
+                    setRecoveryLink(null);
+                    setRecovering(true);
+                }}
                 message={authMessage}
                 onLogin={(next) => {
                     setStorageNotice(
@@ -183,9 +218,11 @@ export default function App() {
 function Login({
     message,
     onLogin,
+    forgot,
 }: {
     message: string;
     onLogin: (session: Session) => void;
+    forgot: () => void;
 }) {
     const [email, setEmail] = useState(""),
         [password, setPassword] = useState(""),
@@ -259,6 +296,9 @@ function Login({
                         {busy ? "Signing in…" : "Sign in"}
                     </button>
                 </form>
+                <button disabled={busy} onClick={forgot}>
+                    Forgot password? (Administrators)
+                </button>
                 <small>
                     Need account access? Contact your organization’s
                     administrator.

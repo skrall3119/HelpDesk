@@ -37,6 +37,17 @@ return [
 
     'mailers' => [
 
+        // Explicitly selected for the private development inbox; never relays.
+        'mailpit' => [
+            'transport' => 'smtp',
+            'scheme' => null,
+            'host' => '127.0.0.1',
+            'port' => 1025,
+            'username' => null,
+            'password' => null,
+            'timeout' => 10,
+        ],
+
         'smtp' => [
             'transport' => 'smtp',
             'scheme' => env('MAIL_SCHEME'),
