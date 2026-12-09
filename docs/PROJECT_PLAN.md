@@ -191,6 +191,11 @@ New tickets and changed relationships may only select active, nondeleted clients
 
 ## 8. Deletion, restoration, and history
 
+**Owner decision, 2026-12-08:** remove the Live tickets/Deleted tabs from Tickets.
+Managers and administrators access deleted tickets through Clients → select a
+client → View deleted tickets. Filter by that client before pagination; retain
+read-only deleted details/history and restoration. Technicians remain excluded.
+
 **Implemented / working default:** use `deleted_at` for soft deletion. Normal queries exclude deleted records. Tickets retain their comments and activities when deleted. Deleted-ticket views and restoration require explicit capability checks; technicians cannot reach them through direct URLs.
 
 - No ordinary UI permanently deletes tenants, users, clients, contacts, tickets, comments, or activity.

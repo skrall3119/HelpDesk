@@ -36,7 +36,11 @@ async function setup(page: Page) {
         expect(route.request().headers().authorization).toBe(
             "Bearer test-tab-token",
         );
-        if (state.rejected) return reply({ message: "Unauthenticated." }, 401);
+        // This fixture simulates revocation during session restoration. Do not
+        // reject still-finishing workspace reads before the test's reload: that
+        // clears the cache on the old page and bypasses restoration entirely.
+        if (state.rejected && ["/me", "/capabilities"].includes(path))
+            return reply({ message: "Unauthenticated." }, 401);
         if (state.unavailable)
             return reply({ message: "Service temporarily unavailable." }, 503);
         if (path === "/me") {
@@ -124,7 +128,14 @@ test("revoked token is discarded on restoration", async ({ page }) => {
     const state = await setup(page);
     await login(page);
     state.rejected = true;
+    const rejected = page.waitForResponse(
+        (response) =>
+            ["/me", "/capabilities"].some((path) =>
+                response.url().endsWith(path),
+            ) && response.status() === 401,
+    );
     await page.reload();
+    await rejected;
     await expect(
         page.getByRole("heading", { name: "Sign in", exact: true }),
     ).toBeVisible();

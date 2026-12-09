@@ -56,7 +56,7 @@ views live within Tickets and Employees, rather than a shared Trash section.
 | Contacts | Paginated active/inactive/all list, add/edit, explicit primary replacement, deactivate/reactivate |
 | Tickets/assignment/status | Shared Table/Inbox/Board, create, edit content/priority/client/contact, claim/assign/unassign, status/reasons |
 | Comments/revisions | Add/edit, paginated revision history, moderator deletion and Deleted comments tab; author edits plus administrator edit-any permission |
-| History/deleted tickets | Activity timeline, confirmed soft deletion, separate paginated Deleted view, read-only deleted detail/comments/activity, restore |
+| History/deleted tickets | Activity timeline, confirmed soft deletion; Clients → select client → View deleted tickets for that client, with pagination, read-only detail/comments/activity, and restore. Managers/administrators only; no Live tickets/Deleted tabs on Tickets. |
 | Employees | Administrator directory/search, Active/Inactive/All/Deleted views, creation with initial password, name/email/role editing, activate/deactivate/delete/restore |
 | Organization settings | Administrator display-name read/edit |
 

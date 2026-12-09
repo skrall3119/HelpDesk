@@ -60,7 +60,6 @@ export function readQuery(search: string) {
     const clean = new URLSearchParams();
     const choices: Record<string, string[]> = {
         area: ["tickets", "clients", "employees", "settings", "platform"],
-        ticket_view: ["live", "deleted"],
         layout: ["table", "inbox", "board"],
         view: ["all", "my", "unassigned"],
         status: [...Object.keys(statuses), "all"],
@@ -85,7 +84,6 @@ export function ticketQuery(params: URLSearchParams) {
     query.delete("layout");
     query.delete("area");
     query.delete("ticket");
-    query.delete("ticket_view");
     query.set("per_page", "25");
     return query.toString();
 }

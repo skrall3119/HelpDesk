@@ -29,6 +29,13 @@
         "description": "List soft-deleted tickets",
         "parameters": [
           {
+            "name": "client_id",
+            "in": "query",
+            "required": false,
+            "description": "Filter to an existing client in the current tenant before pagination. Inactive clients supported; missing/deleted/other-tenant client returns 404; invalid ID returns 422.",
+            "schema": { "type": "integer", "format": "int64", "minimum": 1, "maximum": 9223372036854775807 }
+          },
+          {
             "name": "page",
             "in": "query",
             "schema": {

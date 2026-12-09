@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import type { Api } from "./api";
 import { ApiError, json } from "./api";
 import type { Named, Page } from "./tickets";
@@ -24,6 +25,7 @@ export function Clients({
     canCreate,
     canCreateTicket,
     canLifecycle = false,
+    deletedTickets,
     createTicket,
 }: {
     api: Api;
@@ -31,6 +33,7 @@ export function Clients({
     canCreate: boolean;
     canCreateTicket: boolean;
     canLifecycle?: boolean;
+    deletedTickets?: (clientId: string) => ReactNode;
     createTicket: (client: string) => void;
 }) {
     const [creating, setCreating] = useState(false),
@@ -133,6 +136,7 @@ export function Clients({
                         updated={setSelected}
                         canCreateTicket={canCreateTicket}
                         createTicket={createTicket}
+                        deletedTickets={deletedTickets}
                     />
                 </>
             ) : (
@@ -287,6 +291,7 @@ export function Clients({
 }
 
 function ClientDetails({
+    deletedTickets,
     client,
     api,
     canCreateTicket,
@@ -295,6 +300,7 @@ function ClientDetails({
     lifecycle,
     updated,
 }: {
+    deletedTickets?: (clientId: string) => ReactNode;
     client: Client;
     api: Api;
     canCreateTicket: boolean;
@@ -303,6 +309,8 @@ function ClientDetails({
     lifecycle: boolean;
     updated: (client: Client) => void;
 }) {
+    const [showDeleted, setShowDeleted] = useState(false);
+    const deletedButton = useRef<HTMLButtonElement>(null);
     const [contacts, setContacts] = useState<Page<Contact> | null>(null),
         [error, setError] = useState<unknown>(null),
         [page, setPage] = useState(1),
@@ -335,6 +343,22 @@ function ClientDetails({
             });
         return () => controller.abort();
     }, [api, client.id, page, revision, filter]);
+    if (showDeleted && deletedTickets)
+        return (
+            <>
+                <button
+                    onClick={() => {
+                        setShowDeleted(false);
+                        requestAnimationFrame(() =>
+                            deletedButton.current?.focus(),
+                        );
+                    }}
+                >
+                    Back to client details
+                </button>
+                {deletedTickets(client.id)}
+            </>
+        );
     return (
         <div className="client-detail-grid">
             <section className="panel client-section">
@@ -384,6 +408,16 @@ function ClientDetails({
                     >
                         Create ticket for this client
                     </button>
+                )}
+                {deletedTickets && (
+                    <div className="management-actions">
+                        <button
+                            ref={deletedButton}
+                            onClick={() => setShowDeleted(true)}
+                        >
+                            View deleted tickets
+                        </button>
+                    </div>
                 )}
             </section>
             <section className="panel client-section">

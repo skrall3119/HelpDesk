@@ -307,8 +307,12 @@ async function setup(page: Page, role = "administrator") {
             });
         if (path === "/tickets")
             return reply(collection(ticket.deleted_at ? [] : [ticket]));
-        if (path === "/deleted-tickets")
+        if (path === "/deleted-tickets") {
+            expect(
+                new URL(route.request().url()).searchParams.get("client_id"),
+            ).toBe("42");
             return reply(collection(ticket.deleted_at ? [ticket] : []));
+        }
         if (path === "/tickets/142" || path === "/deleted-tickets/142")
             return reply({ data: { ...ticket, client, contact: contacts[0] } });
         if (path.endsWith("/activity")) return reply(collection([]));
@@ -441,7 +445,17 @@ test("ticket unassignment requires reopening reason and deleted view restores re
         .getByRole("button", { name: "Delete ticket", exact: true })
         .click();
     await confirm(page, "Delete ticket");
-    await page.getByRole("button", { name: "Deleted", exact: true }).click();
+    await expect(
+        page.getByRole("button", { name: "Live tickets", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+        page.getByRole("button", { name: "Deleted", exact: true }),
+    ).toHaveCount(0);
+    await nav(page, "Clients");
+    await page.getByRole("button", { name: "Northstar", exact: true }).click();
+    await page
+        .getByRole("button", { name: "View deleted tickets", exact: true })
+        .click();
     await page.getByRole("button", { name: /CL-000142/ }).click();
     await expect(
         page.getByRole("button", { name: "Edit ticket", exact: true }),
@@ -457,6 +471,12 @@ test("ticket unassignment requires reopening reason and deleted view restores re
     await confirm(page, "Restore ticket");
     await expect(page.getByText("No records found.")).toBeVisible();
     expect(state.ticket.deleted_at).toBeNull();
+    await page
+        .getByRole("button", { name: "Back to client details", exact: true })
+        .click();
+    await expect(
+        page.getByRole("button", { name: "View deleted tickets", exact: true }),
+    ).toBeFocused();
 });
 
 test("comment edits, revisions pagination and moderation use their distinct endpoints", async ({
@@ -708,6 +728,9 @@ test("technician permissions hide administration, lifecycle, moderation and othe
     await nav(page, "Clients");
     await page.getByRole("button", { name: "Northstar", exact: true }).click();
     await expect(
+        page.getByRole("button", { name: "View deleted tickets", exact: true }),
+    ).toHaveCount(0);
+    await expect(
         page.getByRole("button", { name: "Edit client", exact: true }),
     ).toBeVisible();
     await expect(
@@ -849,8 +872,9 @@ test("management desktop screens render without overflow", async ({
         fullPage: true,
     });
     state.ticket.deleted_at = stamp;
-    await nav(page, "Tickets");
-    await page.getByRole("button", { name: "Deleted", exact: true }).click();
+    await page
+        .getByRole("button", { name: "View deleted tickets", exact: true })
+        .click();
     await page.getByRole("button", { name: /CL-000142/ }).click();
     await expect(
         page.getByRole("button", { name: "Restore ticket", exact: true }),
