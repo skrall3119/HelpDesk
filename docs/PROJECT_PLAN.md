@@ -501,3 +501,7 @@ The configured platform owner is a global administrator. A tenant dropdown selec
 ### Owner user view — December 8, 2026
 
 The owner may select a tenant and active employee through a Change view modal, opened at the bottom left. Apply the selected employee’s permissions and ownership rules on the server as well as in the UI. My owner view restores full owner access. Switching controls remain available to the original owner, and audit records retain the effective employee plus operator attribution in server logs.
+
+### Shared searchable selectors — December 8, 2026
+
+Use the Change view searchable dropdown pattern throughout the app, including clients, contacts, employees and fixed-option controls. Preserve tenant/role restrictions, active-employee rules, dependent client/contact validation and pagination. Employee name search is supported on GET /assignees.

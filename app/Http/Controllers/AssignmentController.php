@@ -12,9 +12,12 @@ class AssignmentController extends EndpointController
     public function assignees(Request $request)
     {
         $this->authorize($request, 'tickets.read');
-        $this->input($request, ['page' => ['sometimes', 'integer'], 'per_page' => ['sometimes', 'integer']]);
+        $data = $this->input($request, ['page' => ['sometimes', 'integer'], 'per_page' => ['sometimes', 'integer'], 'q' => ['sometimes', 'string', 'max:255']]);
 
         $query = $this->table($request, 'users')->whereNull('platform_owner_id')->where('active', true)->whereNull('deleted_at');
+        if (isset($data['q'])) {
+            $query->whereRaw('strpos(lower(name), lower(?)) > 0', [$data['q']]);
+        }
         if (config('platform.owner_user_id')) {
             $query->where('id', '<>', config('platform.owner_user_id'));
         }

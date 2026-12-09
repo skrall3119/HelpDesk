@@ -1,3 +1,4 @@
+import { selectChoice } from "./select-choice";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
@@ -83,6 +84,10 @@ async function setup(page: Page, writable = true) {
             contact = { ...contact, ...primary_contact };
             return reply({ data: created }, 201);
         }
+        if (/^\/clients\/\d+$/.test(path))
+            return reply({
+                data: clients.find((c) => c.id === path.split("/").at(-1)),
+            });
         if (path === "/clients") {
             reads.push(url.search);
             const q = url.searchParams.get("q") || "";
@@ -159,9 +164,9 @@ test("technician creates client and phone-only primary contact atomically, then 
         page.getByRole("heading", { name: "New ticket", exact: true }),
     ).toBeVisible();
     await expect(page.getByLabel("Client", { exact: true })).toHaveValue(
-        "9007199254740993",
+        "Cedar Studio",
     );
-    await page.getByLabel("Contact", { exact: true }).selectOption("43");
+    await selectChoice(page.getByLabel("Contact", { exact: true }), "43");
 });
 
 test("requires a reachable primary contact before submitting", async ({
@@ -171,9 +176,10 @@ test("requires a reachable primary contact before submitting", async ({
     await page
         .getByRole("button", { name: "Add client", exact: false })
         .click();
-    await page
-        .getByLabel("Client type *", { exact: true })
-        .selectOption("individual");
+    await selectChoice(
+        page.getByLabel("Client type *", { exact: true }),
+        "individual",
+    );
     await page.getByLabel("Client name *", { exact: true }).fill("Robin Smith");
     await page
         .getByLabel("Contact name *", { exact: true })
@@ -229,7 +235,7 @@ test("directory filters use the API and draft survives navigation between sectio
 }) => {
     const state = await setup(page);
     await page.getByLabel("Search clients", { exact: true }).fill("North");
-    await page.getByLabel("Filter client type").selectOption("business");
+    await selectChoice(page.getByLabel("Filter client type"), "business");
     await expect
         .poll(() =>
             state.reads.some(
