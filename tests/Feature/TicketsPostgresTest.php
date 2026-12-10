@@ -98,4 +98,24 @@ class TicketsPostgresTest extends ApiPostgresTest
         $this->getJson($this->url('tickets?client_id='.$body['client_id'], 'b'), $otherHeaders)->assertOk()->assertJsonPath('meta.total', 0);
         $this->getJson($this->url('tickets/'.$ticket['id'], 'b'), $otherHeaders)->assertNotFound();
     }
+
+    public function test_client_name_enrichment_queries_only_the_returned_page(): void
+    {
+        for ($i = 0; $i < 3; $i++) {
+            $body = $this->inputTicket();
+            $this->postJson($this->url('tickets'), $body, $this->headers)->assertCreated();
+        }
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $response = $this->getJson($this->url('tickets?per_page=1&page=3'), $this->headers)->assertOk()->assertJsonPath('meta.total', 3)->assertJsonCount(1, 'data');
+            $nameQueries = array_values(array_filter(DB::getQueryLog(), fn ($query) => str_contains($query['query'], 'from "clients"')));
+            $this->assertCount(1, $nameQueries);
+            $this->assertSame([(string) $this->pair['a']['tenant_id'], $response->json('data.0.client_id')], array_map('strval', $nameQueries[0]['bindings']));
+            $this->assertSame('Client', $response->json('data.0.client_name'));
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+    }
 }

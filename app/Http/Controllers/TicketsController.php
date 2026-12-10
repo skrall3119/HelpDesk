@@ -49,14 +49,21 @@ class TicketsController extends EndpointController
         }
         $direction = ($data['sort'] ?? 'newest') === 'oldest' ? 'asc' : 'desc';
 
-        // One bounded list query returns current names, including inactive clients.
-        // Both IDs are matched explicitly; client RLS remains in force.
-        $query->select(array_map(fn ($field) => 'tickets.'.$field, self::FIELDS))
-            ->selectSub(DB::table('clients')->select('name')
-                ->whereColumn('clients.tenant_id', 'tickets.tenant_id')
-                ->whereColumn('clients.id', 'tickets.client_id'), 'client_name');
+        $response = $this->collection($request, $query->orderBy('created_at', $direction)->orderBy('id', $direction), self::FIELDS);
+        $payload = $response->getData(true);
+        if ($payload['data'] !== []) {
+            // Enrich only the returned page: OFFSET must not cause a name lookup
+            // for every skipped ticket. Client RLS and the explicit tenant filter apply.
+            $names = $this->table($request, 'clients')
+                ->whereIn('id', array_unique(array_column($payload['data'], 'client_id')))
+                ->pluck('name', 'id');
+            foreach ($payload['data'] as &$ticket) {
+                $ticket['client_name'] = $names->get($ticket['client_id']);
+            }
+            unset($ticket);
+        }
 
-        return $this->collection($request, $query->orderBy('created_at', $direction)->orderBy('id', $direction), [...self::FIELDS, 'client_name']);
+        return $response->setData($payload);
     }
 
     public function show(Request $request, string $ticket)
