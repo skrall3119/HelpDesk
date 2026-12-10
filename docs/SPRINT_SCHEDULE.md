@@ -1,6 +1,6 @@
 # CaseLantern — daily sprint schedule
 
-Owner update (2026-11-11): use bearer tokens with fixed 48-hour expiry and fresh login afterward. This supersedes the session-cookie/CSRF defaults below for header-authenticated APIs. See [AUTHENTICATION.md](AUTHENTICATION.md). Development deployments from main run after CI passes; see the untracked local runbook. Recovery/setup, capability policies and frontend integration remain separate milestones.
+Owner update (2026-11-11): use bearer tokens with fixed 48-hour expiry and fresh login afterward. This supersedes the session-cookie/CSRF defaults below for header-authenticated APIs. See [AUTHENTICATION.md](AUTHENTICATION.md). Development deployments from main run after CI passes; see the untracked local runbook. Administrator recovery, capability policies and frontend integration are now implemented; see current progress below.
 
 Planning baseline: 2026-11-02; API-centric revision: 2026-11-03. Capacity confirmed by the owner: **4 focused hours per workday**.
 
@@ -14,33 +14,25 @@ The target is the agreed **V1 through a verified release**, not the later-releas
 backlog. This schedule supplements [PROJECT_PLAN.md](PROJECT_PLAN.md), which owns
 product rules. Completing a database migration is not completing its application UI.
 
-## Progress
+## Current progress — December 10, 2026
 
-| Day | Status | Update | Verification |
-| --- | --- | --- | --- |
-| Foundation | Complete | Database, Laravel scaffold, asset build, and tenant provisioning established. | SQL and provisioning checks passed; foundation merged to `main`. |
-| 1 | Verified; merge pending | Reproducible setup, scoped grants, A/B fixtures, and PostgreSQL CI. [PR #2](https://github.com/skrall3119/HelpDesk/pull/2). | CI and development-server PHPUnit: **21 tests, 91 assertions, no skips**. [CI](https://github.com/skrall3119/HelpDesk/actions/runs/41524492056). |
+This is the historical 45-workday planning baseline, not a current remaining-work checklist. The status below supersedes the original inventory and unbuilt-feature wording. [Project plan section 2](PROJECT_PLAN.md#2-current-repository-status) owns the reconciled completion inventory and release gates.
 
-## Planning baseline: completed work
-
-| Area | Verified state | Evidence / remaining boundary |
+| Milestone / original days | Current state | Remaining evidence |
 | --- | --- | --- |
-| Repository and framework | Laravel scaffold committed and pushed on `setup/laravel-foundation` | Scaffold commit `4332c64`; later example environment and provisioning commits pulled by owner |
-| Development server | Laravel 13.39.0, PHP 8.5.12, Composer 2.10.3, Node 22.23.1, npm 10.9.8; PostgreSQL 18.6 | Owner-provided terminal output; platform requirements passed |
-| Database | Baseline and name/workflow forward migration applied | Laravel batches 1 and 2; SQL upgrade and schema checks passed per owner |
-| Runtime identity | Laravel connects to `caselantern` as restricted `caselantern_app` | Migration identity remains separate; runtime authentication is not browser authentication |
-| Frontend and access | `npm ci` and asset build passed; welcome page loads through SSH forwarding | Optional fontaine warning did not block build; no tenant pages yet |
-| Provisioning | Tenant/admin creation implemented and exercised | 17 provisioning tests, 59 assertions passed, including three real PostgreSQL tests; Pint passed for four files |
-| Initial organization | First tenant and administrator provisioned | Preserve existing tenant data during subsequent setup |
-| Remaining foundation | Authentication, tenant host resolution, capability policies, recovery, CI | Reviewed `routes/web.php` still serves only welcome; no tenant middleware registered; Livewire not installed in reviewed Composer manifest |
-| Remaining product | Employees, clients, contacts, tickets, comments/history, dashboard, organization settings | Tables and triggers exist for much of the domain; browser workflows are unbuilt |
-| Remaining operations | Staging/production topology, wildcard DNS/TLS, recovery mail, backups, monitoring, runbook | Development HTTP server and SSH tunnel are not production hosting |
+| M0–M2 / foundation and authentication | Implemented: schema/forward migrations, tenant context/RLS, provisioning, bearer authentication, capabilities, admin recovery, sessionStorage restoration, PostgreSQL/API/CI checks | Final release security and environment review |
+| M3–M5 / employees through ticket lifecycle | Implemented APIs and UI: employees/settings, clients/contacts, tickets, assignment, workflow, comment revisions/history, conflicts and deletion/restoration | Consolidated owner UAT |
+| M6 / Days 27–33 | Table/Inbox/Board, shared filters/search/pagination, responsive controls, automated browser tests and 100,000 synthetic tickets implemented | Baseline complete; measured search/name-lookup fixes and final usability/error/accessibility review |
+| Added owner scope | Tenant wizard, global owner tenant switching, effective employee view, shared searchable selectors; merged in PRs #20–#30 | Release operational review |
+| M7 / Days 34–45 | Development HTTPS/Nginx, private mail capture, staged activation and health/asset verification complete | Production decisions, real mail, backups/restore, monitoring, restart/rollback/fresh-install rehearsal, UAT and release approval |
 
-These are separate observed test runs, not a claimed combined suite total. Existing
-SQLite smoke/validation checks do not establish PostgreSQL tenant isolation; keep
-real non-owner PostgreSQL tests as required gates.
+Authentication is opaque bearer-based with fixed 48-hour expiry, not cookie/CSRF authentication. Initial employee passwords are administrator-entered; setup invitations are not required. Recovery is for active administrators only. Any cookie/setup-email wording in the original daily tasks below is superseded by these decisions. CI and live development checks do not substitute for production release acceptance.
 
-## Scope and sequence
+The read-only synthetic-data baseline is complete; see [measured results and priorities](PERFORMANCE_BASELINE.md). Next work should address the measured findings, followed by release hardening. Do not re-run provisioning or seed data as unfinished foundation work. Re-estimate only the open release gates; do not restart the 180-hour forecast.
+
+## Original scope and sequence (historical forecast)
+
+
 
 - Tenant subdomains, independent accounts, single user/contact names, fixed three
   roles, current contact information, internal comments, and Closed-only completion.
@@ -217,7 +209,7 @@ to expose blockers; features remain sequential where they share unverified found
 
 ## Coverage of the original roadmap
 
-| Original milestone | Already complete | Remaining scheduled work |
+| Original milestone | Complete at original planning date (historical) | Work originally scheduled (not current status) |
 | --- | --- | --- |
 | M0 schema baseline | Baseline, forward name/workflow migration, SQL checks | Targeted new forward migrations for remaining approved requirements; no baseline reset |
 | M1 runnable foundation | Native server, scaffold/lockfiles, migration adoption, asset build, smoke tests | Days 1, 11–12, 42: repeatable docs, mandatory CI, shared API client UI and contract checks; Compose is optional |
