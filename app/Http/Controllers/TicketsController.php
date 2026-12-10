@@ -49,7 +49,7 @@ class TicketsController extends EndpointController
         }
         $direction = ($data['sort'] ?? 'newest') === 'oldest' ? 'asc' : 'desc';
 
-        $response = $this->collection($request, $query->orderBy('created_at', $direction)->orderBy('id', $direction), self::FIELDS);
+        $response = $this->collection($request, $query->select(self::FIELDS)->orderBy('created_at', $direction)->orderBy('id', $direction), self::FIELDS);
         $payload = $response->getData(true);
         if ($payload['data'] !== []) {
             // Enrich only the returned page: OFFSET must not cause a name lookup
