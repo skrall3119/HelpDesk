@@ -71,13 +71,12 @@ Derive the actor from authentication. Managers use a separately authorized reass
 
 ## Indexes and verification
 
-Tenant-first indexes support dashboards, assignee queues, client histories, timelines, and relationship lookups. Full-text search uses the matching indexed expression:
+Tenant-first indexes support dashboards, assignee queues, client histories, timelines, and relationship lookups. Full-text search uses a stored generated vector maintained from subject/description:
 
 ```sql
 SELECT * FROM tickets
 WHERE deleted_at IS NULL
-  AND to_tsvector('english', subject || ' ' || description)
-      @@ websearch_to_tsquery('english', :query);
+  AND search_vector @@ plainto_tsquery('english', :query);
 ```
 
 The SQL suite checks tenant/client relationships, required contacts, completion constraints, reopening timestamps, numbering, email/primary-contact uniqueness, history, restricted deletion, and runtime writes under RLS. Application capability policies and concurrent claim behavior require their own integration coverage as those features are implemented.
@@ -85,3 +84,5 @@ The SQL suite checks tenant/client relationships, required contacts, completion 
 The restricted-contact-deletion check expects SQLSTATE `23503` on PostgreSQL 17 and `23001` on PostgreSQL 18. Both represent the expected rejection of deleting a referenced contact; other foreign-key assertions retain their specific expected codes.
 
 Migration 2026_12_08_000001 adds users.platform_owner_id, a unique per-tenant non-login attribution link to the source owner. public.list_platform_tenants() is a SECURITY DEFINER lookup owned by caselantern_tenant_lookup; only the execute-only provisioner may call it. Runtime RLS and table privileges remain unchanged.
+
+The 2026_12_10 search migration backfills `tickets.search_vector` as a stored generated column and repoints the existing partial GIN index to it. Forced RLS may prevent a non-leakproof full-text predicate from becoming an index condition; stored vectors still avoid reparsing every candidate row. Do not bypass RLS or mark built-ins leakproof to obtain an index scan. The derived field is excluded from ticket audit snapshots and API responses. Apply the migration before the new search controller; old code remains compatible with the added column. The upgrade regression verifies business fields, timestamps, history and RLS remain intact. No database rollback is automated.

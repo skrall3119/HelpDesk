@@ -44,12 +44,19 @@ class TicketsController extends EndpointController
                 }
                 $query->where('ticket_number', $number);
             } else {
-                $query->whereRaw("to_tsvector('english', subject || ' ' || description) @@ plainto_tsquery('english', ?)", [$data['q']]);
+                $query->whereRaw("search_vector @@ plainto_tsquery('english', ?)", [$data['q']]);
             }
         }
         $direction = ($data['sort'] ?? 'newest') === 'oldest' ? 'asc' : 'desc';
 
-        return $this->collection($request, $query->orderBy('created_at', $direction)->orderBy('id', $direction), self::FIELDS);
+        // One bounded list query returns current names, including inactive clients.
+        // Both IDs are matched explicitly; client RLS remains in force.
+        $query->select(array_map(fn ($field) => 'tickets.'.$field, self::FIELDS))
+            ->selectSub(DB::table('clients')->select('name')
+                ->whereColumn('clients.tenant_id', 'tickets.tenant_id')
+                ->whereColumn('clients.id', 'tickets.client_id'), 'client_name');
+
+        return $this->collection($request, $query->orderBy('created_at', $direction)->orderBy('id', $direction), [...self::FIELDS, 'client_name']);
     }
 
     public function show(Request $request, string $ticket)

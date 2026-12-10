@@ -110,6 +110,7 @@ jobs:
           PGDATABASE=caselantern_provisioning_test psql -X -v ON_ERROR_STOP=1 -f database/tests/schema.sql
           PGDATABASE=caselantern_upgrade_test psql -X -v ON_ERROR_STOP=1 -c 'SET ROLE caselantern_migrator;' -f database/migrations/001_initial.sql
           PGDATABASE=caselantern_upgrade_test psql -X -v ON_ERROR_STOP=1 -f database/tests/upgrade.sql
+          PGDATABASE=caselantern_upgrade_test psql -X -v ON_ERROR_STOP=1 -f database/tests/ticket-search-upgrade.sql
 
       - name: Application checks including mandatory real PostgreSQL tests
         run: |
