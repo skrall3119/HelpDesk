@@ -46,8 +46,7 @@ its container. UI permission hints do not replace server authorization.
 ## Endpoint UI coverage
 
 The remaining implemented endpoint families have UI workflows. These use the
-existing contracts without API or database changes. Owner selection: Deleted
-views live within Tickets and Employees, rather than a shared Trash section.
+existing contracts without API or database changes. Owner selection: deleted tickets are accessed from a selected client; deleted employees remain in Employees. There is no shared Trash section.
 
 | API family | UI |
 | --- | --- |
@@ -82,8 +81,7 @@ Forgot password is available for administrator accounts through tenant-scoped
 email links. The link token is read from the fragment, immediately removed from
 the address bar, and held only in memory until reset completes or is canceled.
 Reset clears the cached login and returns to sign-in. Initial employee passwords
-remain administrator-entered; invitation/setup flows are not included. Tenant
-provisioning, slug changes and tenant activation remain operational tasks.
+remain administrator-entered; invitation/setup flows are not included. Tenant provisioning also has an owner-only wizard. Slug changes and tenant activation remain controlled operational tasks.
 
 ## Client creation views
 
