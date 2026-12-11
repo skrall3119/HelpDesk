@@ -1,5 +1,7 @@
 # Synthetic-data performance baseline — December 10, 2026
 
+The original measurements below are preserved. See the [post-optimization comparison](PERFORMANCE_COMPARISON.md) for the deployed fixes and repeated results.
+
 ## Outcome
 
 The existing dataset is intact and ordinary reads are bounded. The measured priorities are full-text search and client-name request fan-out. This is a development baseline, not a production capacity certification or an agreed latency SLA. No application queries, indexes, schema or business records were changed for this assessment.

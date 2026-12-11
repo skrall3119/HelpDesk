@@ -12,7 +12,7 @@ Dashboard filters combine with AND. Defaults hide On Hold, Closed and deleted ti
 
 ## GET /tickets
 
-Search and filter the ticket dashboard.
+Search and filter the ticket dashboard. Every list item includes `client_name` (string, or null if unavailable), resolved from the current client in the same tenant, including inactive historical clients. The name is read-only and refreshed with the collection; no separate client-detail requests are needed for list labels. Names do not change search semantics: `q` still searches only ticket subject/description.
 
 Success: **200**. Paginated collection; page size 25, maximum 100.
 
@@ -26,6 +26,7 @@ Response example:
       "id": "44",
       "ticket_number": "1",
       "client_id": "42",
+      "client_name": "Example client",
       "contact_id": "43",
       "assigned_user_id": null,
       "created_by_user_id": "7",
@@ -212,3 +213,7 @@ tenant 404 shape. A conflict never silently overwrites the concurrent change.
 ```json
 {"code":"validation_failed","message":"The given data was invalid.","errors":{"name":["The name field is required."]}}
 ```
+
+## Search storage and compatibility
+
+Full-text matching uses an automatically maintained stored PostgreSQL vector with the same English configuration and `plainto_tsquery` semantics. Subject/description edits update it atomically. It is excluded from API resources and audit snapshots, and cannot be supplied by clients. Forced RLS, tenant filters, numeric lookup, status/assignment filters and pagination remain in force. Apply the forward search-vector migration before activating this API version. This additive list-response field does not alter methods, authentication, validation or existing 401/403/404/409/422/429 error contracts.

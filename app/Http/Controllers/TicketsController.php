@@ -44,12 +44,26 @@ class TicketsController extends EndpointController
                 }
                 $query->where('ticket_number', $number);
             } else {
-                $query->whereRaw("to_tsvector('english', subject || ' ' || description) @@ plainto_tsquery('english', ?)", [$data['q']]);
+                $query->whereRaw("search_vector @@ plainto_tsquery('english', ?)", [$data['q']]);
             }
         }
         $direction = ($data['sort'] ?? 'newest') === 'oldest' ? 'asc' : 'desc';
 
-        return $this->collection($request, $query->orderBy('created_at', $direction)->orderBy('id', $direction), self::FIELDS);
+        $response = $this->collection($request, $query->select(self::FIELDS)->orderBy('created_at', $direction)->orderBy('id', $direction), self::FIELDS);
+        $payload = $response->getData(true);
+        if ($payload['data'] !== []) {
+            // Enrich only the returned page: OFFSET must not cause a name lookup
+            // for every skipped ticket. Client RLS and the explicit tenant filter apply.
+            $names = $this->table($request, 'clients')
+                ->whereIn('id', array_unique(array_column($payload['data'], 'client_id')))
+                ->pluck('name', 'id');
+            foreach ($payload['data'] as &$ticket) {
+                $ticket['client_name'] = $names->get($ticket['client_id']);
+            }
+            unset($ticket);
+        }
+
+        return $response->setData($payload);
     }
 
     public function show(Request $request, string $ticket)

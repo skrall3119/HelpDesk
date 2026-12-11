@@ -1,8 +1,8 @@
 # CaseLantern — Project Plan
 
-Last updated: 2026-12-10 (completion inventory and performance baseline)
+Last updated: 2026-12-10 (completion inventory and verified performance improvements)
 
-**Status reconciliation:** V1 application features through M6 are implemented and merged. Release acceptance is not complete. The current status and outstanding gates below supersede historical milestone wording. PRs [#20–#30](https://github.com/skrall3119/HelpDesk/pull/30) are merged into `main`; each was CI-green before merge. The merged stack ends at `09e97e6`. Development was last activated at `a322e52`; do not equate a Git merge with deployment or production approval.
+**Status reconciliation:** V1 application features through M6 are implemented and merged. Release acceptance is not complete. The current status and outstanding gates below supersede historical milestone wording. PRs [#20–#30](https://github.com/skrall3119/HelpDesk/pull/30) are merged into `main`; each was CI-green before merge. The merged stack ends at `09e97e6`. Development performance fixes were subsequently activated at `5bd1cd5` and verified; PR #33 remains separate from the merged stack. Do not equate development verification with production approval.
 
 **Owner update (2026-12-07, authentication):** keep administrator-entered initial
 passwords for employee setup. Add Forgot password for active administrators only;
@@ -52,7 +52,7 @@ Status reconciled December 10, 2026 against merged code, API/frontend documentat
 | Employee and organization management | Administrator-managed initial passwords; employee roles/lifecycle, last-admin protection, organization display name | No setup-email or public registration workflow is required |
 | Clients and contacts | Atomic client/primary-contact creation, editing, search, pagination, primary replacement and lifecycle controls | Final owner acceptance walkthrough |
 | Ticket workflows | Create/edit, claim, assign/unassign, status reasons, close/reopen, comments/revisions, audit history, optimistic conflicts, soft deletion/restoration | Final cross-role acceptance walkthrough |
-| Frontend | React/TypeScript, Night Operations theme, Table/Inbox/Board, shared filters, All/My/Unassigned, responsive/accessibility handling, searchable entity and fixed-option selectors; decorative copy removed | Measured bottleneck follow-ups and final accessibility/error-state review |
+| Frontend | React/TypeScript, Night Operations theme, Table/Inbox/Board, shared filters, All/My/Unassigned, responsive/accessibility handling, searchable entity and fixed-option selectors; decorative copy removed | Search/name-loading improvements deployed and measured; final accessibility/error-state review remains |
 | Administrator recovery | Tenant-scoped one-hour single-use reset links, bearer revocation, private development mail inbox; live reset verified | Real outbound delivery and delivery-failure operations before production |
 | Platform owner | Tenant/first-admin wizard, hidden cross-tenant administration, Change view tenant/user modal, effective employee permissions and operator attribution | Production operational/access review |
 | Synthetic data | Ten tenants, 100 clients each, 1–2 contacts per client, 100 tickets per client in varied states; realistic fictional names/slugs and employee assignments | Read-only baseline completed December 10; never treat fixtures as customer data |
@@ -61,7 +61,7 @@ Status reconciled December 10, 2026 against merged code, API/frontend documentat
 
 ### Outstanding release work
 
-1. Performance baseline completed: full-text search (888 ms median) and 25 client-name requests per ticket page are the measured priorities. Implement scoped fixes, repeat the benchmark and agree release performance targets. See [performance baseline](PERFORMANCE_BASELINE.md).
+1. Search and client-name improvements are deployed and remeasured: full-text search 888 → 102 ms median; each layout 30 → 5 API requests; mixed-load p95 2.83 → 0.46 seconds, with zero errors. See [comparison](PERFORMANCE_COMPARISON.md). Broaden load/role/history coverage and agree release performance targets.
 2. Complete a consolidated administrator/manager/technician UAT and API/security/accessibility/error-state review against a release candidate. Existing automated and live checks are evidence, not automatic release signoff.
 3. Confirm staging/production hosting, domain, sender/provider and budget; verify real administrator recovery delivery. Development HTTPS and mail capture are already complete.
 4. Configure/verify encrypted scheduled backups and retention; restore into an isolated database and measure recovery against owner-approved targets.
@@ -418,7 +418,7 @@ The development workflow and provisioning slice are established. The owner selec
 
 ### Milestone status as of December 10, 2026
 
-M0–M5 deliverables are implemented and covered by automated/development verification. M6 application views and realistic fixtures are implemented; the measured search/name-lookup bottlenecks and consolidated usability acceptance remain. M7 is partially complete in development (HTTPS, mail capture, staged deployments and health checks); the outstanding release work in section 2 remains open. The original 45-day schedule is historical, not a fresh estimate of remaining effort.
+M0–M5 deliverables are implemented and covered by automated/development verification. M6 application views and realistic fixtures are implemented; the measured search/name-lookup bottlenecks are fixed and reverified; broader load and consolidated usability acceptance remain. M7 is partially complete in development (HTTPS, mail capture, staged deployments and health checks); the outstanding release work in section 2 remains open. The original 45-day schedule is historical, not a fresh estimate of remaining effort.
 
 ### Original M1 checklist (historical; use the daily schedule for remaining work)
 
@@ -506,7 +506,7 @@ Additional product confirmations will be added here after the owner answers. Cod
 
 ## 21. Daily execution schedule
 
-Use [SPRINT_SCHEDULE.md](SPRINT_SCHEDULE.md) for the completed-work inventory, all 45 daily tasks and exit conditions, contingency allocation, decision deadlines, and coverage of M0–M7. The next execution slice is the measured search/name-lookup bottlenecks and release hardening; API/client foundation, tenant lookup/context and subdomain-aware authentication are implemented. No scheduled day is automatically authorized to publish production without owner release approval.
+Use [SPRINT_SCHEDULE.md](SPRINT_SCHEDULE.md) for the completed-work inventory, all 45 daily tasks and exit conditions, contingency allocation, decision deadlines, and coverage of M0–M7. The next execution slice is broader release acceptance and operational hardening; the measured search/name-lookup bottlenecks are fixed; API/client foundation, tenant lookup/context and subdomain-aware authentication are implemented. No scheduled day is automatically authorized to publish production without owner release approval.
 
 ### Platform-owner access decision — December 8, 2026
 

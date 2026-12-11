@@ -13,6 +13,7 @@ const ticket = {
     id: "142",
     ticket_number: "142",
     client_id: "42",
+    client_name: "Northstar",
     contact_id: "43",
     assigned_user_id: "7",
     created_by_user_id: "7",
@@ -489,4 +490,22 @@ test("employee lookup searches beyond loaded assignees and typing does not chang
     await expect(page.getByText("Saved successfully.")).toBeVisible();
     expect(state.mutations[0].body.assigned_user_id).toBe("88");
     expect(searches).toContain("Remote");
+});
+
+test("ticket layouts use collection client names without client-detail requests", async ({
+    page,
+}) => {
+    const requests: string[] = [];
+    page.on("request", (request) => {
+        if (/\/api\/v1\/clients\/\d+$/.test(new URL(request.url()).pathname))
+            requests.push(request.url());
+    });
+    await setup(page);
+    for (const name of ["Table", "Inbox", "Board"]) {
+        await page.getByRole("button", { name, exact: false }).click();
+        await expect(
+            page.getByText("Northstar", { exact: true }).first(),
+        ).toBeVisible();
+    }
+    expect(requests).toEqual([]);
 });

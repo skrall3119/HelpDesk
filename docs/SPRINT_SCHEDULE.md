@@ -22,13 +22,13 @@ This is the historical 45-workday planning baseline, not a current remaining-wor
 | --- | --- | --- |
 | M0–M2 / foundation and authentication | Implemented: schema/forward migrations, tenant context/RLS, provisioning, bearer authentication, capabilities, admin recovery, sessionStorage restoration, PostgreSQL/API/CI checks | Final release security and environment review |
 | M3–M5 / employees through ticket lifecycle | Implemented APIs and UI: employees/settings, clients/contacts, tickets, assignment, workflow, comment revisions/history, conflicts and deletion/restoration | Consolidated owner UAT |
-| M6 / Days 27–33 | Table/Inbox/Board, shared filters/search/pagination, responsive controls, automated browser tests and 100,000 synthetic tickets implemented | Baseline complete; measured search/name-lookup fixes and final usability/error/accessibility review |
+| M6 / Days 27–33 | Table/Inbox/Board, shared filters/search/pagination, responsive controls, automated browser tests and 100,000 synthetic tickets implemented | Baseline and search/name-lookup fixes verified; broader load and final usability/error/accessibility review |
 | Added owner scope | Tenant wizard, global owner tenant switching, effective employee view, shared searchable selectors; merged in PRs #20–#30 | Release operational review |
 | M7 / Days 34–45 | Development HTTPS/Nginx, private mail capture, staged activation and health/asset verification complete | Production decisions, real mail, backups/restore, monitoring, restart/rollback/fresh-install rehearsal, UAT and release approval |
 
 Authentication is opaque bearer-based with fixed 48-hour expiry, not cookie/CSRF authentication. Initial employee passwords are administrator-entered; setup invitations are not required. Recovery is for active administrators only. Any cookie/setup-email wording in the original daily tasks below is superseded by these decisions. CI and live development checks do not substitute for production release acceptance.
 
-The read-only synthetic-data baseline is complete; see [measured results and priorities](PERFORMANCE_BASELINE.md). Next work should address the measured findings, followed by release hardening. Do not re-run provisioning or seed data as unfinished foundation work. Re-estimate only the open release gates; do not restart the 180-hour forecast.
+The baseline and targeted search/name-lookup fixes are complete and development-verified; see the [before/after comparison](PERFORMANCE_COMPARISON.md). Next work is broader release acceptance and operational hardening. Do not re-run provisioning or seed data as unfinished foundation work. Re-estimate only the open release gates; do not restart the 180-hour forecast.
 
 ## Original scope and sequence (historical forecast)
 

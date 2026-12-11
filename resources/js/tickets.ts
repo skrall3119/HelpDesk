@@ -23,6 +23,7 @@ export type Ticket = {
     status: Status;
     priority: string;
     client_id: string;
+    client_name?: string | null;
     assigned_user_id: string | null;
     updated_at: string;
     created_at: string;

@@ -462,7 +462,6 @@ function Workspace({
     const [people, setPeople] = useState<Record<string, Named>>({
             [user.id]: user,
         }),
-        [clients, setClients] = useState<Record<string, Named>>({}),
         [newTicket, setNewTicket] = useState(false);
     const lastOpener = useRef<HTMLElement | null>(null);
     const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -548,26 +547,6 @@ function Workspace({
             });
         return () => controller.abort();
     }, [api, user]);
-    useEffect(() => {
-        if (!result) return;
-        const controller = new AbortController();
-        void Promise.allSettled(
-            [...new Set(result.data.map((t) => t.client_id))].map(
-                async (id) => {
-                    const client = await api<{ data: Named }>(
-                        `/clients/${id}`,
-                        { signal: controller.signal },
-                    );
-                    if (!controller.signal.aborted)
-                        setClients((existing) => ({
-                            ...existing,
-                            [id]: client.data,
-                        }));
-                },
-            ),
-        );
-        return () => controller.abort();
-    }, [api, result]);
     const open = (id: string) => {
         lastOpener.current = document.activeElement as HTMLElement;
         setNewTicket(false);
@@ -586,8 +565,7 @@ function Workspace({
         if (selected || newTicket)
             document.getElementById("workspace-content")?.focus();
     }, [selected, newTicket]);
-    const clientName = (t: Ticket) =>
-        clients[t.client_id]?.name || `Client #${t.client_id}`;
+    const clientName = (t: Ticket) => t.client_name || `Client #${t.client_id}`;
     const assigneeName = (t: Ticket) =>
         t.assigned_user_id
             ? people[t.assigned_user_id]?.name ||

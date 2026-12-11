@@ -106,12 +106,7 @@ selected; its contact options still load through the dependent picker API.
 Browser regressions cover phone-only contacts, missing contact methods, server
 validation, capabilities, filters, preserved drafts, mobile and ticket handoff.
 
-The collection API returns IDs rather than display names. The workspace resolves
-at most 25 distinct clients for each ticket page and reads the first 100 active
-assignee names. Unavailable/inactive employee names use explicit Employee #ID
-labels; the assignment picker itself supports all pages. A future bounded name
-lookup/API enrichment can improve attribution and remove extra client requests.
-The UI does not request administrator-only employee data for technicians.
+Ticket collection items include the current tenant-scoped `client_name`, including inactive historical clients. Table, Inbox and Board render that value directly and make no per-client detail requests for list labels. Names refresh with each collection read; an unavailable name has an explicit Client #ID fallback. The workspace still reads the first 100 active assignee names; unknown/inactive employees use Employee #ID labels and the assignment picker supports every page. No administrator-only employee data is requested for technicians.
 
 The Board is paginated with the shared collection, not an unbounded load of all
 tenant tickets. Drafts do not survive sign-out, expiry or reload. Form changes

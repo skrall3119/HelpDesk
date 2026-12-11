@@ -248,6 +248,13 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "client_name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Current tenant-scoped client display name, including inactive clients; null if unavailable. Avoid separate client-detail reads for list labels."
                           }
                         },
                         "required": [
@@ -262,7 +269,8 @@
                           "priority",
                           "created_at",
                           "updated_at",
-                          "closed_at"
+                          "closed_at",
+                          "client_name"
                         ]
                       }
                     },
