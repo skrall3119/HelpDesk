@@ -119,6 +119,8 @@ test("logout removes the cache and refresh stays signed out", async ({
 }) => {
     await setup(page);
     await login(page);
+    await page.getByRole("button", { name: "My tickets" }).click();
+    await expect(page).toHaveURL(/view=my/);
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(
         page.getByRole("heading", { name: "Sign in", exact: true }),
@@ -126,6 +128,7 @@ test("logout removes the cache and refresh stays signed out", async ({
     expect(
         await page.evaluate((key) => sessionStorage.getItem(key), key),
     ).toBeNull();
+    expect(new URL(page.url()).search).toBe("");
     await page.reload();
     await expect(
         page.getByRole("heading", { name: "Sign in", exact: true }),
@@ -134,6 +137,7 @@ test("logout removes the cache and refresh stays signed out", async ({
 test("revoked token is discarded on restoration", async ({ page }) => {
     const state = await setup(page);
     await login(page);
+    await page.getByRole("button", { name: "My tickets" }).click();
     state.rejected = true;
     const rejected = page.waitForResponse(
         (response) =>
@@ -143,6 +147,7 @@ test("revoked token is discarded on restoration", async ({ page }) => {
     );
     await page.reload();
     await rejected;
+    await expect(page).toHaveURL(/index\.html$/);
     await expect(
         page.getByRole("heading", { name: "Sign in", exact: true }),
     ).toBeVisible();

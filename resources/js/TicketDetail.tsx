@@ -375,23 +375,24 @@ export function TicketDetail({
                             <dl>
                                 <dt>Client</dt>
                                 <dd>
-                                    {ticket.client.name}
-                                    {ticket.client.active === false &&
+                                    {ticket.client?.name ||
+                                        `Client #${ticket.client_id}`}
+                                    {ticket.client?.active === false &&
                                         " (inactive)"}
                                 </dd>
                                 <dt>Current contact</dt>
                                 <dd>
-                                    {ticket.contact.name}
-                                    {ticket.contact.active === false &&
+                                    {ticket.contact?.name || "Unavailable"}
+                                    {ticket.contact?.active === false &&
                                         " (inactive)"}
                                 </dd>
                                 <dt>Email</dt>
                                 <dd>
-                                    {ticket.contact.email || "Not provided"}
+                                    {ticket.contact?.email || "Not provided"}
                                 </dd>
                                 <dt>Phone</dt>
                                 <dd>
-                                    {ticket.contact.phone || "Not provided"}
+                                    {ticket.contact?.phone || "Not provided"}
                                 </dd>
                                 <dt>Created</dt>
                                 <dd>{time(ticket.created_at)}</dd>
