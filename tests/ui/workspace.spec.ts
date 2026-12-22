@@ -216,6 +216,21 @@ test("Table, Inbox and Board share filters and preserve browser navigation", asy
     await expect(page.locator(".board-column")).toHaveCount(5);
 });
 
+test("returning from a ticket restores keyboard focus in each layout", async ({
+    page,
+}) => {
+    await setup(page);
+    for (const layout of ["Table", "Board", "Inbox"]) {
+        await page.getByRole("button", { name: layout, exact: false }).click();
+        const ticket = page.getByRole("button", { name: /CL-000142 VPN/ });
+        await ticket.focus();
+        await ticket.press("Enter");
+        await expect(page.locator("#workspace-content")).toBeFocused();
+        await page.getByRole("button", { name: /Back to tickets/ }).click();
+        await expect(ticket).toBeFocused();
+    }
+});
+
 test("technician reads escaped comments and retains draft across layouts", async ({
     page,
 }) => {

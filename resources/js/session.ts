@@ -1,3 +1,13 @@
+import type { User } from "./tickets";
+
+export type Session = {
+    token: string;
+    user: User;
+    capabilities: string[];
+    expiresAt?: string;
+    owner?: boolean;
+};
+
 export const sessionKey = "caselantern.session.v1";
 const tenantKey = "caselantern.owner-tenant.v1";
 export function readOwnerTenant(): string {
