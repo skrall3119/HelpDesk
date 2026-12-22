@@ -3,7 +3,7 @@
   "info": {
     "title": "CaseLantern API",
     "version": "1.0.0",
-    "description": "Tenant-scoped JSON API. Select an active tenant using its hostname. Send Accept: application/json and Content-Type: application/json for JSON bodies. Bearer tokens expire after exactly 48 hours; there is no refresh endpoint. Examples are synthetic and do not grant access. See AUTHENTICATION.md for the manual testing guide."
+    "description": "Tenant-scoped JSON API. Select an active tenant using its hostname. Send Accept: application/json and Content-Type: application/json for JSON bodies. Bearer tokens expire after exactly 48 hours; there is no refresh endpoint. Examples are synthetic and do not grant access."
   },
   "tags": [
     {
