@@ -1,7 +1,7 @@
 import { inbox, recover } from "./recovery.mjs";
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium, expect } from "@playwright/test";
 import { client, journey, password } from "./http.mjs";
@@ -24,8 +24,11 @@ for (const dir of [
     mkdirSync(resolve(storage, dir), { recursive: true });
 }
 process.env.LARAVEL_STORAGE_PATH = storage;
+// Laravel reads the storage override from $_ENV or $_SERVER. The PHP
+// development server can omit process variables from both by default.
+const phpOptions = ["-d", "variables_order=EGPCS"];
 const { a, b } = JSON.parse(
-    execFileSync("php", ["tests/Support/live-fixtures.php"]),
+    execFileSync("php", [...phpOptions, "tests/Support/live-fixtures.php"]),
 );
 const port = 18765;
 const mail = await inbox();
@@ -53,6 +56,7 @@ async function serve(port) {
     const server = spawn(
         "php",
         [
+            ...phpOptions,
             "-S",
             "127.0.0.1:" + port,
             "../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php",
@@ -77,6 +81,16 @@ try {
     assert.equal(health.status, 200);
     assert.deepEqual(await health.json(), { status: "up" });
     const first = await journey(a, port, b);
+    if (env.CACHE_STORE === "file") {
+        const entries = readdirSync(resolve(storage, "framework/cache/data"), {
+            recursive: true,
+            withFileTypes: true,
+        });
+        assert.ok(
+            entries.some((entry) => entry.isFile()),
+            "Expected login throttles in the live server's isolated cache",
+        );
+    }
     const second = await journey(b, port, a);
     await first.admin(second.path, "GET", undefined, 404);
     await second.admin(first.path, "GET", undefined, 404);
