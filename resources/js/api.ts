@@ -32,7 +32,18 @@ export function createApi(
             },
         });
         if (response.status === 204) return undefined as T;
-        const data = await response.json().catch(() => ({}));
+        const data = await response.json().catch((error) => {
+            // Switching views can cancel a read after the headers arrive.
+            if (error?.name === "AbortError") throw error;
+            if (response.ok) {
+                throw new ApiError(
+                    response.status,
+                    "The server response was incomplete. Refresh to check the current record.",
+                );
+            }
+            return {};
+        });
+        init.signal?.throwIfAborted();
         if (!response.ok) {
             if (response.status === 401 && token) expired();
             const message =
