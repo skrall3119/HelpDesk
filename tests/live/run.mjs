@@ -1,6 +1,8 @@
 import { inbox, recover } from "./recovery.mjs";
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync } from "node:fs";
+import { resolve } from "node:path";
 import { chromium, expect } from "@playwright/test";
 import { client, journey, password } from "./http.mjs";
 import { load } from "../../scripts/performance/mixed.mjs";
@@ -9,6 +11,19 @@ assert.equal(process.env.APP_ENV, "testing");
 assert.equal(process.env.DB_DATABASE, "caselantern_provisioning_test");
 assert.equal(process.env.DB_HOST, "127.0.0.1");
 assert.ok(!process.env.DB_URL);
+// PHPUnit advances the clock for expiry tests. Its file-backed throttle keys
+// must not carry over to this independent, real-time application instance.
+mkdirSync("test-results", { recursive: true });
+const storage = mkdtempSync(resolve("test-results", "live-"));
+for (const dir of [
+    "framework/views",
+    "framework/cache/data",
+    "framework/sessions",
+    "logs",
+]) {
+    mkdirSync(resolve(storage, dir), { recursive: true });
+}
+process.env.LARAVEL_STORAGE_PATH = storage;
 const { a, b } = JSON.parse(
     execFileSync("php", ["tests/Support/live-fixtures.php"]),
 );
