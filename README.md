@@ -1,23 +1,25 @@
 # CaseLantern
 
-CaseLantern is a private help desk for teams that support multiple clients. Each ticket keeps the client’s contact details, the team’s notes and a history of the work together, so anyone picking it up can see what’s already been tried.
+[![CI on main](https://github.com/skrall3119/HelpDesk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/skrall3119/HelpDesk/actions/workflows/ci.yml)
+
+I built CaseLantern for support teams that work with multiple clients. When a ticket changes hands, the next technician can see who to contact, what’s already been tried and who’s responsible for the next step.
+
+**Built with React, TypeScript, Laravel and PostgreSQL.**
+
+![CaseLantern board showing open tickets, work in progress and requests waiting on a client](docs/screenshots/board.png)
 
 ## How it works
 
-Sign in on your organization’s subdomain and open a ticket from a client’s page. A technician can claim it, add notes and close it with a short explanation of the fix. If the problem comes back, the team can reopen the same ticket and pick up where they left off.
+Open a ticket from a [client’s page](docs/screenshots/client.png), claim it from the queue and leave notes as you work. If the issue returns, reopen the ticket with its history intact.
 
 ## Design philosophy
 
-The queue should be easy to scan without losing your place. Use the table to compare priorities, the inbox to read a ticket alongside the queue, or the board to see what’s waiting on a client. Your filters stay put when you switch views, and every status has a text label as well as a color.
+I wanted people to switch tasks without losing their place. You can scan priorities in the [table](docs/screenshots/tickets.png), read a ticket alongside the queue in the inbox or group work by status on the board. Your filters follow you across all three views.
 
-## Security
+## Security and data integrity
 
-The Laravel API checks what each employee’s role allows, and PostgreSQL uses row-level security to keep each organization’s records separate. Sessions expire after 48 hours. Administrator password reset links work once, expire after an hour and sign the administrator out everywhere when used.
+Laravel checks each employee’s permissions, and PostgreSQL row-level security keeps organizations’ records separate. If two technicians claim the same ticket at once, a single conditional update lets only one succeed. Each ticket change and its audit entry are saved in the same transaction, so they stay in sync.
 
-## Screenshots
+## Testing
 
-![Ticket table showing priority, status and assignee for three support requests](docs/screenshots/tickets.png)
-
-![Board grouping tickets into Open, In Progress and Waiting on Client](docs/screenshots/board.png)
-
-![Client page showing the primary contact and the option to create a ticket](docs/screenshots/client.png)
+GitHub Actions runs PHPUnit, Vitest and Playwright. The live tests use a real PostgreSQL database and two organizations with matching employee emails to check that tickets and password resets stay within the right organization.
