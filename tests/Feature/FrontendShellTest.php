@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use Tests\TestCase;
 
-class ExampleTest extends TestCase
+class FrontendShellTest extends TestCase
 {
     public function test_the_root_serves_the_static_frontend_shell(): void
     {

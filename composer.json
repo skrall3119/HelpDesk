@@ -1,11 +1,11 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "caselantern/helpdesk",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "CaseLantern helps support teams manage client requests and hand off tickets.",
     "keywords": [
-        "laravel",
-        "framework"
+        "helpdesk",
+        "ticketing"
     ],
     "license": "MIT",
     "require": {
@@ -25,9 +25,7 @@
     },
     "autoload": {
         "psr-4": {
-            "App\\": "app/",
-            "Database\\Factories\\": "database/factories/",
-            "Database\\Seeders\\": "database/seeders/"
+            "App\\": "app/"
         }
     },
     "autoload-dev": {
