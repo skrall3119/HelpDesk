@@ -1,5 +1,9 @@
 # API families
 
+## Operational readiness
+
+`GET /up` is outside the versioned API. It requires neither a bearer nor tenant selection. Restrict probe access at the edge. Send `GET /up HTTP/1.1` with `Host: support.example.test` and `Accept: application/json`, without a body or parameters. There are no input fields to validate. A successful application boot and default database query return HTTP 200 with `{"status":"up"}`. A failed database probe returns HTTP 500 with `{"status":"down"}` with debug disabled. Other clients receive HTML. Treat timeouts and any other status as unhealthy. This does not exercise tenant grants, mail or backups. See the [operations contract](health.json).
+
 All endpoints use `/api/v1` on the tenant subdomain, with the existing fixed
 48-hour bearer authentication. IDs are decimal strings. The existing login,
 logout and `/me` contracts remain unchanged; see [authentication](AUTHENTICATION.md).

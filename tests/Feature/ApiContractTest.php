@@ -24,14 +24,19 @@ class ApiContractTest extends TestCase
                 }
             }
         }
+        $implemented = [];
         foreach (Route::getRoutes() as $route) {
             if (! str_starts_with($route->uri(), 'api/v1/')) {
+                $this->assertContains($route->uri(), ['/', 'up']);
+                $this->assertEmpty(array_diff($route->methods(), ['GET', 'HEAD']));
+
                 continue;
             }
             foreach (array_diff($route->methods(), ['HEAD']) as $method) {
-                $this->assertContains($method.' '.$route->uri(), $documented);
+                $implemented[] = $method.' '.$route->uri();
             }
         }
+        $this->assertEqualsCanonicalizing($implemented, $documented);
     }
 
     private function references(array $node, array $document): void

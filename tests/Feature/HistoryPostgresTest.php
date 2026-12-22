@@ -3,12 +3,26 @@
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Tests\Support\ApiPostgresTest;
 use Tests\Support\TicketFixture;
 
 class HistoryPostgresTest extends ApiPostgresTest
 {
     use TicketFixture;
+
+    public function test_rejected_request_rolls_back_the_ticket_and_its_audit_entry(): void
+    {
+        $ticket = $this->ticketFixture();
+        Route::middleware(['api', 'auth:api'])->post('/api/v1/test-ticket-rollback', function () use ($ticket) {
+            DB::table('tickets')->where('id', $ticket->id)->update(['description' => 'Uncommitted']);
+            $this->assertSame(2, DB::table('ticket_activities')->where('ticket_id', $ticket->id)->count());
+            abort(422, 'Rejected');
+        });
+        $this->postJson($this->url('test-ticket-rollback'), [], $this->headers)->assertUnprocessable();
+        $this->assertSame($ticket->description, DB::table('tickets')->where('id', $ticket->id)->value('description'));
+        $this->assertSame(1, DB::table('ticket_activities')->where('ticket_id', $ticket->id)->count());
+    }
 
     public function test_deleted_ticket_filter_is_client_scoped_and_supports_inactive_clients(): void
     {
