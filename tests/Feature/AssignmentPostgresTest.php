@@ -15,6 +15,28 @@ class AssignmentPostgresTest extends ApiPostgresTest
     use ConcurrentRequests;
     use TicketFixture;
 
+    public function test_closure_and_unassignment_cannot_commit_the_same_version(): void
+    {
+        $ticket = $this->ticketFixture();
+        $path = 'tickets/'.$ticket->id;
+        $claimed = $this->postJson($this->url($path.'/claim'), [], $this->headers)->assertOk()->json('data');
+        DB::commit();
+        $this->fixtures = null; // Committed append-only audit belongs to the disposable test database.
+        $request = ['method' => 'POST', 'authorization' => $this->headers['Authorization']];
+        $version = ['updated_at' => $claimed['updated_at']];
+        $responses = $this->concurrentRequests([
+            [...$request, 'url' => $this->url($path.'/unassign'), 'body' => $version],
+            [...$request, 'url' => $this->url($path.'/status'), 'body' => [...$version, 'status' => 'closed', 'reason' => 'Fixed']],
+        ]);
+        $this->assertEqualsCanonicalizing([200, 409], array_column($responses, 'status'));
+        $closed = $responses[1]['status'] === 200;
+        $current = $this->getJson($this->url($path), $this->headers)->assertOk()->json('data');
+        $this->assertSame($closed ? 'closed' : 'open', $current['status']);
+        $this->assertSame($closed ? $this->pair['a']['user_id'] : null, $current['assigned_user_id']);
+        $this->assertSame($closed, $current['closed_at'] !== null);
+        $this->getJson($this->url($path.'/activity'), $this->headers)->assertOk()->assertJsonPath('meta.total', 3);
+    }
+
     public function test_assignee_search_is_literal_case_insensitive_and_tenant_scoped(): void
     {
         $this->role('administrator');

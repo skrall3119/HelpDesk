@@ -30,8 +30,8 @@ export type Ticket = {
 };
 export type Detail = Ticket & {
     description: string;
-    client: Named;
-    contact: Named;
+    client?: Named | null;
+    contact: Named | null;
 };
 export type Page<T> = {
     data: T[];

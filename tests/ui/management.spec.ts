@@ -314,7 +314,9 @@ async function setup(page: Page, role = "administrator") {
             ).toBe("42");
             return reply(collection(ticket.deleted_at ? [ticket] : []));
         }
-        if (path === "/tickets/142" || path === "/deleted-tickets/142")
+        if (path === "/deleted-tickets/142")
+            return reply({ data: { ...ticket, contact: contacts[0] } });
+        if (path === "/tickets/142")
             return reply({ data: { ...ticket, client, contact: contacts[0] } });
         if (path.endsWith("/activity")) return reply(collection([]));
         if (path.endsWith("/revisions"))
@@ -458,6 +460,7 @@ test("ticket unassignment requires reopening reason and deleted view restores re
         .getByRole("button", { name: "View deleted tickets", exact: true })
         .click();
     await page.getByRole("button", { name: /CL-000142/ }).click();
+    await expect(page.getByText("Client #42", { exact: true })).toBeVisible();
     await expect(
         page.getByRole("button", { name: "Edit ticket", exact: true }),
     ).not.toBeVisible();

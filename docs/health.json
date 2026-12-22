@@ -1,0 +1,28 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "CaseLantern readiness", "version": "1.0.0"},
+  "paths": {
+    "/up": {
+      "get": {
+        "summary": "Check application boot and database connectivity without tenant selection",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Probe succeeded",
+            "content": {
+              "application/json": {"schema": {"const": {"status": "up"}}, "example": {"status": "up"}},
+              "text/html": {"schema": {"type": "string"}}
+            }
+          },
+          "500": {
+            "description": "Probe failed with debug disabled",
+            "content": {
+              "application/json": {"schema": {"const": {"status": "down"}}, "example": {"status": "down"}},
+              "text/html": {"schema": {"type": "string"}}
+            }
+          }
+        }
+      }
+    }
+  }
+}

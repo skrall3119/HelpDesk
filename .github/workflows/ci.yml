@@ -81,7 +81,9 @@ jobs:
           composer validate --no-check-publish
           composer install --no-interaction --prefer-dist --no-progress
           composer check-platform-reqs
+          composer audit --locked
           npm ci
+          npm audit
 
       - name: Configure disposable application
         run: |
@@ -127,3 +129,4 @@ jobs:
           npm test
           npx playwright install --with-deps chromium
           npm run test:browser
+          node tests/live/run.mjs

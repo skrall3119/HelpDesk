@@ -6,8 +6,11 @@ use App\Auth\BearerTokens;
 use App\Auth\Capabilities;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +30,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Event::listen(DiagnosingHealth::class, function (): void {
+            try {
+                DB::selectOne('select 1');
+            } catch (\Throwable) {
+                // The framework may display the message on the HTML health page.
+                throw new \RuntimeException('Database unavailable.');
+            }
+        });
+
         foreach (Capabilities::ALL as $capability) {
             Gate::define($capability, fn (User $user) => in_array($capability, Capabilities::for($user), true));
         }

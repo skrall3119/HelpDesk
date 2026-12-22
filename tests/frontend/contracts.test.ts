@@ -48,6 +48,47 @@ describe("URL and workflow contracts", () => {
     });
 });
 describe("shared API client", () => {
+    it("rejects a cancelled response even if its body finishes loading", async () => {
+        const controller = new AbortController();
+        vi.stubGlobal(
+            "fetch",
+            vi.fn().mockResolvedValue({
+                status: 200,
+                ok: true,
+                json: async () => {
+                    controller.abort();
+                    return { data: [] };
+                },
+            }),
+        );
+        await expect(
+            createApi("token")("/tickets/1/comments", {
+                signal: controller.signal,
+            }),
+        ).rejects.toMatchObject({ name: "AbortError" });
+    });
+    it("never returns an empty success for interrupted or malformed JSON", async () => {
+        const abort = new DOMException("Cancelled", "AbortError");
+        const fetcher = vi
+            .fn()
+            .mockResolvedValueOnce({
+                status: 200,
+                ok: true,
+                json: async () => {
+                    throw abort;
+                },
+            })
+            .mockResolvedValueOnce(new Response("{"))
+            .mockResolvedValueOnce(
+                new Response("Unavailable", { status: 503 }),
+            );
+        vi.stubGlobal("fetch", fetcher);
+        const api = createApi("token");
+        await expect(api("/tickets/1/comments")).rejects.toBe(abort);
+        await expect(api("/tickets/1/activity")).rejects.toThrow(/incomplete/);
+        await expect(api("/tickets")).rejects.toMatchObject({ status: 503 });
+        expect(fetcher).toHaveBeenCalledTimes(3);
+    });
     it("sends bearer headers and JSON, never cookies", async () => {
         const fetcher = vi
             .fn()

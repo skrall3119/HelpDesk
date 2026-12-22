@@ -68,6 +68,7 @@ export default function App() {
         setSelectedTenant("");
         setSelectedUser("");
         clearSession();
+        window.history.replaceState({}, "", window.location.pathname);
         setCached(null);
         setSession(null);
         setAuthMessage("Your session ended. Please sign in again.");
@@ -322,6 +323,11 @@ export default function App() {
                     try {
                         await api("/logout", { method: "POST" });
                         clearSession();
+                        window.history.replaceState(
+                            {},
+                            "",
+                            window.location.pathname,
+                        );
                         setSelectedTenant("");
                         setSelectedUser("");
                         setSession(null);

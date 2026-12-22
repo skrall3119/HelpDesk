@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EndpointErrors;
 use App\Http\Middleware\TenantContext;
+use Illuminate\Database\QueryException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -9,6 +10,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -32,6 +34,13 @@ return Application::configure(basePath: dirname(__DIR__))
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // QueryException messages interpolate bindings, including private ticket text.
+        $exceptions->report(function (QueryException $exception) {
+            Log::error('Database query failed.', [
+                'connection' => $exception->getConnectionName(),
+                'sqlstate' => $exception->getCode(),
+            ]);
+        })->stop();
         $exceptions->respond(function (Response $response) {
             if (! request()->attributes->get('endpoint_errors') || $response->getStatusCode() < 400) {
                 return $response;
